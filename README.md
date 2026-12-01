@@ -389,6 +389,84 @@ Four roles are defined:
 - Authentication uses JWT Bearer Tokens, while authorization is enforced through RBAC middleware.
 - The backend is responsible for enforcing permissions, regardless of frontend restrictions.
 
+
+## RBAC Permissions Matrix
+Roles: ADMIN (Administrator), TEACHER (Teacher), STUDENT (Student) and GUEST (Visitor without an account).
+
+The conditions in the footnotes (own records, authorized students) cannot be expressed with a permission alone, so they must be checked in the service.
+
+### Épica 2 (Alberto)
+HU-03: Browse catalog and detail pages.
+
+| Permission               | ADMIN | TEACHER | STUDENT | GUEST |
+|--------------------------|:-----:|:-------:|:-------:|:-----:|
+| article-category:read    | ✅    | ✅      | ✅      | ✅¹   |
+| article-category:create  | ✅²   | ❌      | ❌      | ❌    |
+| article-category:update  | ✅²   | ❌      | ❌      | ❌    |
+| article-category:delete  | ✅²   | ❌      | ❌      | ❌    |
+| article:read             | ✅    | ✅      | ✅      | ✅¹   |
+| article:create           | ✅    | ✅      | ✅³     | ❌    |
+| article:update           | ✅    | ✅⁴     | ✅³,⁴   | ❌    |
+| article:delete           | ✅⁵   | ❌      | ❌      | ❌    |
+| article-image:read       | ✅    | ✅      | ✅      | ✅¹   |
+| article-image:create     | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| article-image:update     | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| article-image:delete     | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| kit-component:read       | ✅    | ✅      | ✅      | ✅¹   |
+| kit-component:create     | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| kit-component:update     | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| kit-component:delete     | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| article-resource:read    | ✅    | ✅      | ✅      | ✅¹   |
+| article-resource:create  | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| article-resource:update  | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| article-resource:delete  | ✅    | ✅⁶     | ✅⁶     | ❌    |
+
+¹ The catalog is public (HU-03): visitors can browse, search and open the detail pages without an account. Out-of-stock articles stay visible but cannot be requested.
+
+² Not stated in HU-03; categories are a shared catalogue, so only the administrator maintains them.
+
+³ Only authorized students; their articles are created as drafts that must be reviewed before publication (HU-11).
+
+⁴ Only their own articles.
+
+⁵ Out-of-stock articles must stay visible (HU-03), so changing the `status` is preferred over deleting; deleting should be the exception.
+
+⁶ Images, components and related resources belong to the article, so they follow the same rules as `article:update` (own articles; students only if authorized). They are lists, so whoever can edit the article can also remove entries.
+
+### Épica 3 (Alberto)
+HU-04: Prepare "My request".
+
+| Permission          | ADMIN | TEACHER | STUDENT | GUEST |
+|---------------------|:-----:|:-------:|:-------:|:-----:|
+| request:read        | ✅¹   | ❌      | ❌      | ❌    |
+| request:create      | ✅    | ✅²     | ✅²     | ✅²   |
+| request:update      | ✅¹   | ❌      | ❌      | ❌    |
+| request:delete      | ✅³   | ❌      | ❌      | ❌    |
+| request-item:read   | ✅¹   | ❌      | ❌      | ❌    |
+| request-item:create | ✅    | ✅⁴     | ✅⁴     | ✅⁴   |
+| request-item:update | ✅¹   | ❌      | ❌      | ❌    |
+| request-item:delete | ✅¹   | ❌      | ❌      | ❌    |
+
+¹ Only the administrator manages requests globally (HU-11).
+
+² Open to everyone, including visitors: it is a demo request (no payments, nobody processes it) and does not require an account (HU-04, HU-05). The limits (1 unit per kit, 10 per component) and the availability check are business rules validated in the service.
+
+³ Not stated in HU-04; requests are demo data, so deleting should be the exception.
+
+⁴ Items are created together with their request. Adding, removing and emptying the selection, and keeping it after a reload, happen in the frontend before confirming, so they need no permission.
+
+### Épica 7 (Alberto)
+HU-12: Contact and project information.
+
+This permission does not belong to a CRUD entity: the contact form does not store data in any table of the ERD.
+
+| Permission   | ADMIN | TEACHER | STUDENT | GUEST |
+|--------------|:-----:|:-------:|:-------:|:-----:|
+| contact:send | ✅    | ✅      | ✅      | ✅¹   |
+
+¹ Public form (HU-12). In demo mode no real email is sent: the endpoint only validates the data and returns a clear "simulated" message, because there is no mail integration or privacy policy yet.
+
+
 ## Built With
 
 * [Git](https://git-scm.com) - Version control, with GitHub for pull requests and GitHub Actions.
