@@ -342,7 +342,7 @@ The application implements Role-Based Access Control (RBAC) to manage user permi
 
 There is no public registration of internal profiles: accounts are created through invitations, and the invited person does not choose their own role. Invitations expire and can only be used once.
 
-Three roles are defined:
+Four roles are defined:
 
 - **ADMIN**: Full access to the application.
 - **TEACHER**: Invited by an administrator. Manages their own resources, takes part in the forum and reviews the articles sent by students.
