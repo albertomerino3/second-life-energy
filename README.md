@@ -347,35 +347,34 @@ Three roles are defined:
 - **ADMIN**: Full access to the application.
 - **TEACHER**: Invited by an administrator. Manages their own resources, takes part in the forum and reviews the articles sent by students.
 - **STUDENT**: Invited by a teacher with delegated permission. Takes part in the forum and, if authorized, creates article drafts and sends them to review.
-
-Visitors do not have an account or a role. They can browse the catalog, the resources, the forum (read only) and the simulations, and they can prepare and confirm a simulated request.
+- **GUEST**: Visitors do not have an account. They can browse the catalog, the resources, the forum (read only) and the simulations, and they can prepare and confirm a simulated request.
 
 ### RBAC Permissions Matrix
 
-| Permission | ADMIN | TEACHER | STUDENT |
+| Permission | ADMIN | TEACHER | STUDENT | GUEST
 |---|:---:|:---:|:---:|
-| `articles:read` | ✅ | ✅ | ✅ |
-| `articles:create` | ✅ | ✅ | ✅** |
-| `articles:update` | ✅ | ✅* | ✅*,** |
-| `articles:review` | ✅ | ✅ | ❌ |
-| `articles:delete` | ✅ | ❌ | ❌ |
-| `requests:read` | ✅ | ❌ | ❌ |
-| `requests:update` | ✅ | ❌ | ❌ |
-| `resources:read` | ✅ | ✅ | ✅ |
+| `articles:read` | ✅ | ✅ | ✅ | ✅
+| `articles:create` | ✅ | ✅ | ✅** | ❌
+| `articles:update` | ✅ | ✅* | ✅*,** | ❌
+| `articles:review` | ✅ | ✅ | ❌ | ❌
+| `articles:delete` | ✅ | ❌ | ❌ | ❌
+| `requests:read` | ✅ | ❌ | ❌ | ❌
+| `requests:update` | ✅ | ❌ | ❌ | ❌
+| `resources:read` | ✅ | ✅ | ✅ | ✅
 | `resources:create` | ✅ | ✅ | ❌ |
-| `resources:update` | ✅ | ✅* | ❌ |
-| `resources:delete` | ✅ | ✅* | ❌ |
-| `forum:read` | ✅ | ✅ | ✅ |
-| `forum:create` | ✅ | ✅ | ✅ |
-| `forum:update` | ✅* | ✅* | ✅* |
-| `forum:moderate` | ✅ | ✅** | ❌ |
-| `simulations:read` | ✅ | ✅ | ✅ |
-| `simulations:manage` | ✅ | ❌ | ❌ |
-| `invitations:create_teacher` | ✅ | ❌ | ❌ |
-| `invitations:create_student` | ✅ | ✅** | ❌ |
-| `users:manage` | ✅ | ❌ | ❌ |
-| `roles:manage` | ✅ | ❌ | ❌ |
-| `audit:read` | ✅ | ❌ | ❌ |
+| `resources:update` | ✅ | ✅* | ❌ | ❌
+| `resources:delete` | ✅ | ✅* | ❌ | ❌
+| `forum:read` | ✅ | ✅ | ✅ | ✅
+| `forum:create` | ✅ | ✅ | ✅ | ❌
+| `forum:update` | ✅* | ✅* | ✅* | ❌
+| `forum:moderate` | ✅ | ✅** | ❌ | ❌
+| `simulations:read` | ✅ | ✅ | ✅ | ✅
+| `simulations:manage` | ✅ | ❌ | ❌ | ❌
+| `invitations:create_teacher` | ✅ | ❌ | ❌ | ❌
+| `invitations:create_student` | ✅ | ✅** | ❌ | ❌
+| `users:manage` | ✅ | ❌ | ❌ | ❌
+| `roles:manage` | ✅ | ❌ | ❌ | ❌
+| `audit:read` | ✅ | ❌ | ❌ | ❌
 
 **Notes:**
 
