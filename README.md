@@ -352,29 +352,29 @@ Three roles are defined:
 ### RBAC Permissions Matrix
 
 | Permission | ADMIN | TEACHER | STUDENT | GUEST
-|---|:---:|:---:|:---:|
-| `articles:read` | ✅ | ✅ | ✅ | ✅
-| `articles:create` | ✅ | ✅ | ✅** | ❌
-| `articles:update` | ✅ | ✅* | ✅*,** | ❌
-| `articles:review` | ✅ | ✅ | ❌ | ❌
-| `articles:delete` | ✅ | ❌ | ❌ | ❌
-| `requests:read` | ✅ | ❌ | ❌ | ❌
-| `requests:update` | ✅ | ❌ | ❌ | ❌
-| `resources:read` | ✅ | ✅ | ✅ | ✅
-| `resources:create` | ✅ | ✅ | ❌ |
-| `resources:update` | ✅ | ✅* | ❌ | ❌
-| `resources:delete` | ✅ | ✅* | ❌ | ❌
-| `forum:read` | ✅ | ✅ | ✅ | ✅
-| `forum:create` | ✅ | ✅ | ✅ | ❌
-| `forum:update` | ✅* | ✅* | ✅* | ❌
-| `forum:moderate` | ✅ | ✅** | ❌ | ❌
-| `simulations:read` | ✅ | ✅ | ✅ | ✅
-| `simulations:manage` | ✅ | ❌ | ❌ | ❌
-| `invitations:create_teacher` | ✅ | ❌ | ❌ | ❌
-| `invitations:create_student` | ✅ | ✅** | ❌ | ❌
-| `users:manage` | ✅ | ❌ | ❌ | ❌
-| `roles:manage` | ✅ | ❌ | ❌ | ❌
-| `audit:read` | ✅ | ❌ | ❌ | ❌
+|---|:---:|:---:|:---:|:---:|
+| `articles:read` | ✅ | ✅ | ✅ | ✅ |
+| `articles:create` | ✅ | ✅ | ✅** | ❌ |
+| `articles:update` | ✅ | ✅* | ✅*,** | ❌ |
+| `articles:review` | ✅ | ✅ | ❌ | ❌ |
+| `articles:delete` | ✅ | ❌ | ❌ | ❌ |
+| `requests:read` | ✅ | ❌ | ❌ | ❌ |
+| `requests:update` | ✅ | ❌ | ❌ | ❌ |
+| `resources:read` | ✅ | ✅ | ✅ | ✅ |
+| `resources:create` | ✅ | ✅ | ❌ | ❌ |
+| `resources:update` | ✅ | ✅* | ❌ | ❌ |
+| `resources:delete` | ✅ | ✅* | ❌ | ❌ |
+| `forum:read` | ✅ | ✅ | ✅ | ✅ |
+| `forum:create` | ✅ | ✅ | ✅ | ❌ |
+| `forum:update` | ✅* | ✅* | ✅* | ❌ |
+| `forum:moderate` | ✅ | ✅** | ❌ | ❌ |
+| `simulations:read` | ✅ | ✅ | ✅ | ✅ |
+| `simulations:manage` | ✅ | ❌ | ❌ | ❌ |
+| `invitations:create_teacher` | ✅ | ❌ | ❌ | ❌ |
+| `invitations:create_student` | ✅ | ✅** | ❌ | ❌ |
+| `users:manage` | ✅ | ❌ | ❌ | ❌ |
+| `roles:manage` | ✅ | ❌ | ❌ | ❌ |
+| `audit:read` | ✅ | ❌ | ❌ | ❌ |
 
 **Notes:**
 
