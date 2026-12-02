@@ -379,6 +379,7 @@ HU-03: Browse catalog and detail pages.
 | kit-components:delete     | ✅    | ✅⁶     | ✅⁶     | ❌    |
 | article-resources:read    | ✅    | ✅      | ✅      | ✅¹   |
 | article-resources:create  | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| article-resources:update  | ✅    | ✅⁶     | ✅⁶     | ❌    |
 | article-resources:delete  | ✅    | ✅⁶     | ✅⁶     | ❌    |
 
 ¹ The catalog is public (HU-03): visitors can browse, search and open the detail pages without an account. Out-of-stock articles stay visible but cannot be requested.
