@@ -51,9 +51,9 @@ export class UserController {
                 });
                 return;
             }
-            if (isActive === null || String(password).length < 8) {
+            if (isActive === null || String(password).length < 6) {
                 res.status(400).json({
-                    message: "isActive must be a boolean and password must have at least 8 characters",
+                    message: "isActive must be a boolean and password must have at least 6 characters",
                 });
                 return;
             }
@@ -89,9 +89,9 @@ export class UserController {
 
             const { name, email, password } = req.body ?? {};
             const isActive = parseBoolean(req.body?.isActive);
-            if (isActive === null || (password !== undefined && password !== "" && String(password).length < 8)) {
+            if (isActive === null || (password !== undefined && password !== "" && String(password).length < 6)) {
                 res.status(400).json({
-                    message: "isActive must be a boolean and password must have at least 8 characters",
+                    message: "isActive must be a boolean and password must have at least 6 characters",
                 });
                 return;
             }
