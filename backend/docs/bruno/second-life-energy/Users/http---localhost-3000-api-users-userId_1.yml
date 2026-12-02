@@ -1,11 +1,11 @@
 info:
-  name: "http://localhost:3000/api/users/{{userId}}_1"
+  name: http://localhost:3000/api/users/{{userId}}_1
   type: http
-  seq: 5
+  seq: 6
 
 http:
   method: DELETE
-  url: "http://localhost:3000/api/users/{{userId}}"
+  url: http://localhost:3000/api/users/{{userId}}
   auth:
     type: bearer
     token: "{{token}}"
