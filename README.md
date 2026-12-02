@@ -6,10 +6,10 @@ This is a school project developed by 2nd-year DAW-T students at IES El Rincón 
 
 It contains:
 * Frontend:
-    - Built with React + TypeScript + Vite + Tailwind CSS v4 + Headless UI.
+    - Built with React + TypeScript + Vite + Tailwind CSS v4.
     - Connects to the backend via REST API, using JWT Bearer authentication.
-    - Public area: catalog of recovered kits and components, simulated request (no payments), educational resources, Q&A forum (public reading) and electronics simulators.
-    - Restricted management area for invited users: articles, resources, invitations, users, simulations and audit logs.
+    - Public area (planned, not implemented yet): catalog of recovered kits and components, simulated request (no payments), educational resources, Q&A forum (public reading) and electronics simulators.
+    - Restricted management area for invited users, after login: articles, article categories, resources, invitations, users, roles, simulations and audit logs.
 * Backend:
     - Built with Node.js + Express + TypeScript + Sequelize + PostgreSQL.
     - It provides REST API endpoints for the frontend, one module per entity (model, service, controller and routes).
@@ -68,12 +68,15 @@ npm run db:migrate
 npm run db:seed
 ```
 
-Run the project to see the resulting page:
+Run the project to see the resulting page, with one terminal for the backend and another one for the frontend:
 
 ```
-cd backend
+cd second-life-energy/backend
 npm run dev
-cd ../frontend
+```
+
+```
+cd second-life-energy/frontend
 npm run dev
 ```
 
@@ -93,6 +96,7 @@ erDiagram
     Permission ||--o{ RolePermission : grants
     User ||--o{ Invitation : sends
     Role ||--o{ Invitation : assigns
+    ArticleCategory |o--o{ ArticleCategory : hasSubcategories
     ArticleCategory ||--o{ Article : classifies
     User ||--o{ Article : creates
     Article ||--o{ KitComponent : kit
@@ -129,6 +133,7 @@ erDiagram
         string email UK
         string passwordHash
         boolean isActive
+        string filename
         datetime createdAt
         datetime updatedAt
     }
@@ -337,7 +342,7 @@ erDiagram
 ```
 
 ## RBAC Permissions Matrix
-Roles as defined in `database/seeders/…-seed-roles.js`: ADMIN (Administración), TEACHER (Docente) and STUDENT (Alumnado). GUEST is a visitor without an account: it is not a role stored in the database, the column marks what has to be public according to the user stories.
+Roles as defined in `database/seeders/…-seed-roles.js`: ADMIN (Administración), TEACHER (Docente), STUDENT (Alumnado) and GUEST (Visitante).
 
 These permissions are loaded by `…-seed-permissions.js` and assigned in `…-seed-role-permissions.js`. The conditions in the footnotes (own records, authorized students, delegated permissions) cannot be expressed with a permission alone, so they must be checked in the service.
 
@@ -589,18 +594,16 @@ This permission does not belong to a CRUD entity: the contact form does not stor
 
 ## Built With
 
-* [Git](https://git-scm.com) - Version control, with GitHub for pull requests and GitHub Actions.
+* [Git](https://git-scm.com) - Version control, with GitHub for pull requests.
 * [Node](https://nodejs.org) - JavaScript runtime. It's advisable to install the LTS version.
 * [PostgreSQL](https://www.postgresql.org/docs/) - Database server.
 * [Bruno](https://docs.usebruno.com/) - API client used to document and test the endpoints.
 * [Vite](https://vite.dev/) - The Build Tool for the Web.
 * [React](https://react.dev/) - A JavaScript library for building user interfaces.
 * [Tailwind CSS](https://tailwindcss.com/) - A utility-first CSS framework for rapid UI development.
-* [Headless UI](https://headlessui.com/) - Unstyled, fully accessible UI components, designed to integrate with Tailwind CSS.
 * [Express](https://expressjs.com/) - Routing, middleware and backend APIs.
 * [Sequelize v6](https://sequelize.org/docs/v6/) - Promise-based Node.js ORM for models and database queries.
 * [npm ci](https://docs.npmjs.com/cli/v11/commands/npm-ci/) - Installing dependencies from a lockfile.
-* [Docker](https://docs.docker.com/compose/) and [Caddy](https://caddyserver.com/) - Production deployment on IsardVDI with automatic HTTPS.
 
 ## Acknowledgments
 

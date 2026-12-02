@@ -24,6 +24,14 @@ const STUDENT = [
   "simulations:read", "simulation-articles:read", "simulation-resources:read",
 ];
 
+const GUEST = [
+  "articles:read", "article-categories:read", "article-images:read", "kit-components:read", "article-resources:read",
+  "requests:create", "request-items:create",
+  "resources:read", "tags:read", "resource-tags:read",
+  "forum-categories:read", "questions:read", "answers:read",
+  "simulations:read", "simulation-articles:read", "simulation-resources:read",
+];
+
 module.exports = {
   async up(queryInterface) {
     const [permissions] = await queryInterface.sequelize.query("SELECT id, code FROM permissions");
@@ -37,6 +45,7 @@ module.exports = {
       1: permissions.map((permission) => permission.id), // admin: todos
       2: ids(TEACHER),
       3: ids(STUDENT),
+      4: ids(GUEST),
     };
 
     const rows = Object.entries(rolePermissions).flatMap(([roleId, permissionIds]) =>
@@ -46,6 +55,6 @@ module.exports = {
   },
 
   async down(queryInterface) {
-    await queryInterface.bulkDelete("role_permissions", { role_id: [1, 2, 3] });
+    await queryInterface.bulkDelete("role_permissions", { role_id: [1, 2, 3, 4] });
   },
 };
