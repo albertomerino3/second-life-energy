@@ -4,7 +4,8 @@ import { extractBasicAuthHeader } from "../../middlewares/basic-auth-middleware.
 
 const router = Router();
 
-// No hay registro público: las cuentas se crean por invitación o desde la gestión de usuarios (HU-06).
+// El registro crea la cuenta sin rol: los permisos se asignan después con UserRole.
 router.post("/login", extractBasicAuthHeader, AuthController.login);
+router.post("/register", extractBasicAuthHeader, AuthController.register);
 
 export default router;

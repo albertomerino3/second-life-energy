@@ -28,6 +28,11 @@ export class AuthService {
     return user;
   }
 
+  static async register(email: string, password: string): Promise<User> {
+    const passwordHash = await bcrypt.hash(password, 10);
+    return User.create({ name: email, email, passwordHash });
+  }
+
   static async generateToken(userId: number): Promise<string | null> {
     const secret = env.JWT_SECRET;
     if (!secret) throw new Error("JWT_SECRET not configured");
