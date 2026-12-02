@@ -6,15 +6,14 @@ export const authorize = (requiredPermission: string) => {
 
     const userId = res.locals.authUser?.user?.id;
 
-    if (!userId) {
-      res.status(401).json({ message: "Authentication required" });
-      return;
-    }
-
-    const permissions = await RbacService.getUserPermissions(userId);
+    const permissions = userId
+      ? await RbacService.getUserPermissions(userId)
+      : await RbacService.getGuestPermissions();
 
     if (!permissions.includes(requiredPermission)) {
-      res.status(403).json({ message: "Forbidden: insufficient permissions" });
+      res.status(userId ? 403 : 401).json({
+        message: userId ? "Forbidden: insufficient permissions" : "Authentication required",
+      });
       return;
     }
 
