@@ -341,3 +341,96 @@ Consultas include + Op
 Probar TODO en Bruno
 Capturas en docs/screenshots/
 git add . && git commit -m "Examen terminado" && git push origin examen
+
+✅ paso a paso simulacro
+abre la rama sprint-2
+en backend : comandos iniciales npm ci, npm install
+en database :
+
+npx sequelize-cli seed:generate --name seed-examiner-role
+
+'use strict';
+
+/** @type {import('sequelize-cli').Migration} */
+module.exports = {
+  async up (queryInterface, Sequelize) {
+    await queryInterface.bulkInsert('roles', [
+      {
+        name: 'EXAMINER',
+        description: 'exam role: read-only access to articles',
+      },
+    ]);
+  },
+
+  async down (queryInterface, Sequelize) {
+    await queryInterface.bulkDelete('roles', { name: 'EXAMINER' });
+  },
+};
+
+
+npx sequelize-cli seed:generate --name seed-examiner-role-permission
+
+
+'use strict';
+
+module.exports = {
+  async up(queryInterface) {
+    const [[role]] = await queryInterface.sequelize.query(
+      "SELECT id FROM roles WHERE name = 'EXAMINER'"
+    );
+    const [[permission]] = await queryInterface.sequelize.query(
+      "SELECT id FROM permissions WHERE code = 'articles:read'"
+    );
+
+    await queryInterface.bulkInsert('role_permissions', [
+      {
+        role_id: role.id,
+        permission_id: permission.id,
+      },
+    ]);
+  },
+
+  async down(queryInterface) {
+    const [[role]] = await queryInterface.sequelize.query(
+      "SELECT id FROM roles WHERE name = 'EXAMINER'"
+    );
+    await queryInterface.bulkDelete('role_permissions', { role_id: role.id });
+  },
+};
+
+
+y ahora: npx sequelize-cli db:migrate y npx sequelize-cli db:seed:all
+
+en backend hacemos el npm run dev
+en bruno importamos la colección, comprobamos que la api funciona con el local host
+y ahora en auth ponemos el user y copiamos el token
+
+# Chuleta Bruno: ejercicios 4, 5 y 6
+
+**Antes de empezar**
+- API arrancada desde `backend` (reiníciala si cambiaste algo de roles o permisos).
+- En pgAdmin, `examen@examen.es` tiene **solo** el rol `EXAMINER` (cámbialo, no añadas otro).
+- Haz **login** con `examen@examen.es` / `examen` y copia el token nuevo.
+
+## 4. GET con EXAMINER (debe funcionar)
+1. Nueva petición `GET {{baseUrl}}/articles`.
+2. Auth → Bearer Token → pega el token de `examen@examen.es`.
+3. Send → debe dar **200 OK** con la lista (o `[]`).
+4. Pantallazo: petición + respuesta a la derecha.
+
+## 5. POST con EXAMINER (debe dar 403)
+1. Nueva petición `POST {{baseUrl}}/articles`, Body → JSON **válido** (todos los campos obligatorios). Si el body es inválido, puede salir 400 y no 403.
+2. Auth → mismo token de `examen@examen.es`.
+3. Send → debe dar **403 Forbidden**.
+4. Pantallazo: petición + 403 a la derecha.
+
+## 6. Mismo POST con ADMIN (debe funcionar)
+1. Login con un usuario ADMIN (el de `seed-users`) y copia su token.
+2. Misma petición POST del ejercicio 5, mismo body, pero con el **token del ADMIN**.
+3. Send → debe dar **201 Created** (o 200).
+4. Pantallazo: petición + respuesta a la derecha.
+
+## Detalles
+- Todos los pantallazos van en `backend/docs/screenshots`.
+- Si sale **401**: token mal pegado o caducado (`JWT_EXPIRES_IN=1h`), haz login otra vez.
+- Si el GET sale
