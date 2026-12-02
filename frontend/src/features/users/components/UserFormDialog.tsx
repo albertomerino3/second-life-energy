@@ -50,8 +50,8 @@ export default function UserFormDialog({ user, onSave, onClose }: {
             return
         }
         // Al crear la contraseña es obligatoria; al editar, vacía significa mantener la actual.
-        if ((!user && !values.password) || (values.password && values.password.length < 8)) {
-            setError('The password must have at least 8 characters.')
+        if ((!user && !values.password) || (values.password && values.password.length < 6)) {
+            setError('The password must have at least 6 characters.')
             return
         }
 
@@ -90,7 +90,7 @@ export default function UserFormDialog({ user, onSave, onClose }: {
                 </label>
                 <label className="block">
                     {user ? 'New password (optional)' : 'Password'}
-                    <input name="password" type="password" autoComplete="new-password" required={!user} minLength={8}
+                    <input name="password" type="password" autoComplete="new-password" required={!user} minLength={6}
                         className={inputClass} value={values.password}
                         onChange={event => setValues(previous => ({ ...previous, password: event.target.value }))} />
                 </label>
