@@ -25,4 +25,22 @@ export class AuthController {
 		}
 	}
 
+	static async register(req: Request, res: Response, next: NextFunction): Promise<void> {
+		try {
+			const { email, password } = res.locals.authUser;
+			if (!email || !password) {
+				res.status(400).json({ message: "Email and password are required" });
+				return;
+			}
+
+			const user = await AuthService.register(email, password);
+
+			const token = await AuthService.generateToken(user.id);
+
+			res.status(201).json({ message: "User registered", token, tokenType: "Bearer", expiresIn: 3600 });
+		} catch (error) {
+			next(error);
+		}
+	}
+
 }

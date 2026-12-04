@@ -24,6 +24,22 @@ export class UserController {
         }
     }
 
+    static async getUpdatedAfter(req: Request, res: Response, next: NextFunction) {
+    try {
+        const date = new Date(String(req.params.date));
+        if (isNaN(date.getTime())) {
+            res.status(400).json({
+                message: "Invalid date",
+            });
+            return;
+        }
+        const users = await UserService.findUpdatedAfter(date);
+        res.json(users);
+    } catch (error) {
+        next(error);
+    }
+}
+
     static async getById(req: Request, res: Response, next: NextFunction) {
         try {
             const id = Number(req.params.id);
@@ -51,9 +67,9 @@ export class UserController {
                 });
                 return;
             }
-            if (isActive === null || String(password).length < 8) {
+            if (isActive === null || String(password).length < 6) {
                 res.status(400).json({
-                    message: "isActive must be a boolean and password must have at least 8 characters",
+                    message: "isActive must be a boolean and password must have at least 6 characters",
                 });
                 return;
             }
@@ -89,9 +105,9 @@ export class UserController {
 
             const { name, email, password } = req.body ?? {};
             const isActive = parseBoolean(req.body?.isActive);
-            if (isActive === null || (password !== undefined && password !== "" && String(password).length < 8)) {
+            if (isActive === null || (password !== undefined && password !== "" && String(password).length < 6)) {
                 res.status(400).json({
-                    message: "isActive must be a boolean and password must have at least 8 characters",
+                    message: "isActive must be a boolean and password must have at least 6 characters",
                 });
                 return;
             }

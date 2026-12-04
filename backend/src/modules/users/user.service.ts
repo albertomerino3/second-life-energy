@@ -1,5 +1,6 @@
 import { User } from "./user.model.js";
 import { Role } from "../roles/role.model.js";
+import { Op } from "sequelize";
 
 const includeRoles = [
     {
@@ -23,6 +24,14 @@ export class UserService {
             order: [["id", "ASC"]],
         });
     }
+
+static async findUpdatedAfter(date: Date) {
+    return User.findAll({
+        where: { updatedAt: { [Op.gt]: date } },
+        include: includeRoles,
+        order: [["updatedAt", "ASC"]],
+    });
+}
 
     static async findById(id: number) {
         return User.findByPk(id, {

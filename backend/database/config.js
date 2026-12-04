@@ -9,7 +9,10 @@ function getConfig(environment) {
     variables = process.env;
   } else {
     const envPath = path.resolve(__dirname, "..", `.env.${environment}`);
-    variables = fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath)) : {};
+    // variables = dotenv.parse(fs.readFileSync(envPath));
+    variables = fs.existsSync(envPath) 
+      ? dotenv.parse(fs.readFileSync(envPath)) 
+      : {};
   }
 
   return {

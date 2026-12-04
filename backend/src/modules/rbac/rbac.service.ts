@@ -26,4 +26,19 @@ export class RbacService {
     });
     return permissions.map(permission => permission.code);
   }
+
+  static async getGuestPermissions(): Promise<string[]> {
+    const permissions = await Permission.findAll({
+      attributes: ["code"],
+      include: [{
+        model: Role,
+        as: "roles",
+        attributes: [],
+        through: { attributes: [] },
+        where: { name: "guest" },
+        required: true,
+      }],
+    });
+    return permissions.map(permission => permission.code);
+  }
 }

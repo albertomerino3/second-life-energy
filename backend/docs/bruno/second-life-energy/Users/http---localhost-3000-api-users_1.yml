@@ -1,23 +1,23 @@
 info:
-  name: "http://localhost:3000/api/users_1"
+  name: http://localhost:3000/api/users_1
   type: http
-  seq: 3
+  seq: 4
 
 http:
   method: POST
-  url: "http://localhost:3000/api/users"
+  url: http://localhost:3000/api/users
   body:
     type: multipart-form
     data:
       - name: name
         type: text
-        value: "Pepe"
+        value: Pepe
       - name: email
         type: text
-        value: "pepe@gmail.com"
+        value: pepe@gmail.com
       - name: password
         type: text
-        value: "Demo1234!"
+        value: Demo1234!
       - name: isActive
         type: text
         value: "true"
@@ -33,8 +33,7 @@ http:
 runtime:
   scripts:
     - type: after-response
-      code: |-
-        bru.setVar("userId", res.body.id);
+      code: bru.setVar("userId", res.body.id);
     - type: tests
       code: |-
         test("Status code is 201", function () {

@@ -6,10 +6,10 @@ This is a school project developed by 2nd-year DAW-T students at IES El Rincón 
 
 It contains:
 * Frontend:
-    - Built with React + TypeScript + Vite + Tailwind CSS v4 + Headless UI.
+    - Built with React + TypeScript + Vite + Tailwind CSS v4.
     - Connects to the backend via REST API, using JWT Bearer authentication.
-    - Public area: catalog of recovered kits and components, simulated request (no payments), educational resources, Q&A forum (public reading) and electronics simulators.
-    - Restricted management area for invited users: articles, resources, invitations, users, simulations and audit logs.
+    - Public area (planned, not implemented yet): catalog of recovered kits and components, simulated request (no payments), educational resources, Q&A forum (public reading) and electronics simulators.
+    - Restricted management area for invited users, after login: articles, article categories, resources, invitations, users, roles, simulations and audit logs.
 * Backend:
     - Built with Node.js + Express + TypeScript + Sequelize + PostgreSQL.
     - It provides REST API endpoints for the frontend, one module per entity (model, service, controller and routes).
@@ -68,12 +68,15 @@ npm run db:migrate
 npm run db:seed
 ```
 
-Run the project to see the resulting page:
+Run the project to see the resulting page, with one terminal for the backend and another one for the frontend:
 
 ```
-cd backend
+cd second-life-energy/backend
 npm run dev
-cd ../frontend
+```
+
+```
+cd second-life-energy/frontend
 npm run dev
 ```
 
@@ -93,6 +96,7 @@ erDiagram
     Permission ||--o{ RolePermission : grants
     User ||--o{ Invitation : sends
     Role ||--o{ Invitation : assigns
+    ArticleCategory |o--o{ ArticleCategory : hasSubcategories
     ArticleCategory ||--o{ Article : classifies
     User ||--o{ Article : creates
     Article ||--o{ KitComponent : kit
@@ -129,6 +133,7 @@ erDiagram
         string email UK
         string passwordHash
         boolean isActive
+        string filename
         datetime createdAt
         datetime updatedAt
     }
@@ -336,74 +341,270 @@ erDiagram
     }
 ```
 
-## RBAC (Role-Based Access Control)
+## RBAC Permissions Matrix
+Roles as defined in `database/seeders/…-seed-roles.js`: ADMIN (Administración), TEACHER (Docente), STUDENT (Alumnado) and GUEST (Visitante).
 
-The application implements Role-Based Access Control (RBAC) to manage user permissions.
+These permissions are loaded by `…-seed-permissions.js` and assigned in `…-seed-role-permissions.js`. The conditions in the footnotes (own records, authorized students, delegated permissions) cannot be expressed with a permission alone, so they must be checked in the service.
 
-There is no public registration of internal profiles: accounts are created through invitations, and the invited person does not choose their own role. Invitations expire and can only be used once.
+### Épica 1 (Sebastián)
+HU-01: Infrastructure and application base.
 
-Three roles are defined:
+This user story does not define permissions on any entity: it covers the repository (`main`, `staging` and `develop` branches), the CI/CD pipeline, the production environment in IsardVDI with Docker Compose and Caddy, and the environment variables (no secrets in the repository).
 
-- **ADMIN**: Full access to the application.
-- **TEACHER**: Invited by an administrator. Manages their own resources, takes part in the forum and reviews the articles sent by students.
-- **STUDENT**: Invited by a teacher with delegated permission. Takes part in the forum and, if authorized, creates article drafts and sends them to review.
+### Épica 2 (Sebastián)
+HU-02: Home and public navigation.
 
-Visitors do not have an account or a role. They can browse the catalog, the resources, the forum (read only) and the simulations, and they can prepare and confirm a simulated request.
+This user story does not add new permissions: the home page and the navigation only show public data (kits, resources, forum and simulators) through the `:read` permissions of the other epics, so they are available to every role, including GUEST.
 
-### RBAC Permissions Matrix
+### Épica 2 (Alberto)
+HU-03: Browse catalog and detail pages.
 
-| Permission | ADMIN | TEACHER | STUDENT |
-|---|:---:|:---:|:---:|
-| `articles:read` | ✅ | ✅ | ✅ |
-| `articles:create` | ✅ | ✅ | ✅** |
-| `articles:update` | ✅ | ✅* | ✅*,** |
-| `articles:review` | ✅ | ✅ | ❌ |
-| `articles:delete` | ✅ | ❌ | ❌ |
-| `requests:read` | ✅ | ❌ | ❌ |
-| `requests:update` | ✅ | ❌ | ❌ |
-| `resources:read` | ✅ | ✅ | ✅ |
-| `resources:create` | ✅ | ✅ | ❌ |
-| `resources:update` | ✅ | ✅* | ❌ |
-| `resources:delete` | ✅ | ✅* | ❌ |
-| `forum:read` | ✅ | ✅ | ✅ |
-| `forum:create` | ✅ | ✅ | ✅ |
-| `forum:update` | ✅* | ✅* | ✅* |
-| `forum:moderate` | ✅ | ✅** | ❌ |
-| `simulations:read` | ✅ | ✅ | ✅ |
-| `simulations:manage` | ✅ | ❌ | ❌ |
-| `invitations:create_teacher` | ✅ | ❌ | ❌ |
-| `invitations:create_student` | ✅ | ✅** | ❌ |
-| `users:manage` | ✅ | ❌ | ❌ |
-| `roles:manage` | ✅ | ❌ | ❌ |
-| `audit:read` | ✅ | ❌ | ❌ |
+| Permission                | ADMIN | TEACHER | STUDENT | GUEST |
+|---------------------------|:-----:|:-------:|:-------:|:-----:|
+| article-categories:read   | ✅    | ✅      | ✅      | ✅¹   |
+| article-categories:create | ✅²   | ❌      | ❌      | ❌    |
+| article-categories:update | ✅²   | ❌      | ❌      | ❌    |
+| article-categories:delete | ✅²   | ❌      | ❌      | ❌    |
+| articles:read             | ✅    | ✅      | ✅      | ✅¹   |
+| articles:create           | ✅    | ✅      | ✅³     | ❌    |
+| articles:update           | ✅    | ✅⁴     | ✅³,⁴   | ❌    |
+| articles:delete           | ✅⁵   | ❌      | ❌      | ❌    |
+| article-images:read       | ✅    | ✅      | ✅      | ✅¹   |
+| article-images:create     | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| article-images:update     | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| article-images:delete     | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| kit-components:read       | ✅    | ✅      | ✅      | ✅¹   |
+| kit-components:create     | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| kit-components:update     | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| kit-components:delete     | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| article-resources:read    | ✅    | ✅      | ✅      | ✅¹   |
+| article-resources:create  | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| article-resources:update  | ✅    | ✅⁶     | ✅⁶     | ❌    |
+| article-resources:delete  | ✅    | ✅⁶     | ✅⁶     | ❌    |
 
-**Notes:**
+¹ The catalog is public (HU-03): visitors can browse, search and open the detail pages without an account. Out-of-stock articles stay visible but cannot be requested.
 
-- `ADMIN` has all permissions.
-- `TEACHER` can manage their own resources and review articles, but cannot delete articles or manage users, roles and requests.
-- `STUDENT` has limited permissions.
-- (*) Users only act on their own records (own resources, own drafts, own forum posts). This restriction is an ownership check on top of the permission. `ADMIN` can manage resources of any author without altering their authorship, but nobody edits another person's forum post: moderators hide or restore it with a reason.
-- (**) Delegated permission: it is not part of the role by default, an administrator grants it to a specific account by assigning an additional role that carries only that permission.
-- Articles follow the flow `draft` → `in_review` → `published`, or `returned` with comments.
-- Permissions are assigned to roles through `RolePermission`, and roles are assigned to users through `UserRole`, so a user can hold more than one role.
-- An `Invitation` stores the role (`roleId`) that the invited person will receive, who sent it (`invitedById`), a hashed token, an expiry date and the date it was used.
-- Authentication uses JWT Bearer Tokens, while authorization is enforced through RBAC middleware.
-- The backend is responsible for enforcing permissions, regardless of frontend restrictions.
+² Not stated in HU-03; categories are a shared catalogue, so only the administrator maintains them.
+
+³ Only authorized students; their articles are created as drafts that must be reviewed before publication (HU-11).
+
+⁴ Only their own articles.
+
+⁵ Out-of-stock articles must stay visible (HU-03), so changing the `status` is preferred over deleting; deleting should be the exception.
+
+⁶ Images, components and related resources belong to the article, so they follow the same rules as `articles:update` (own articles; students only if authorized). They are lists, so whoever can edit the article can also remove entries. `article-resources` is a join table, so it has no update.
+
+### Épica 3 (Alberto)
+HU-04: Prepare "My request".
+
+| Permission           | ADMIN | TEACHER | STUDENT | GUEST |
+|----------------------|:-----:|:-------:|:-------:|:-----:|
+| requests:read        | ✅¹   | ❌      | ❌      | ❌    |
+| requests:create      | ✅    | ✅²     | ✅²     | ✅²   |
+| requests:update      | ✅¹   | ❌      | ❌      | ❌    |
+| requests:delete      | ✅³   | ❌      | ❌      | ❌    |
+| request-items:read   | ✅¹   | ❌      | ❌      | ❌    |
+| request-items:create | ✅    | ✅⁴     | ✅⁴     | ✅⁴   |
+| request-items:update | ✅¹   | ❌      | ❌      | ❌    |
+| request-items:delete | ✅¹   | ❌      | ❌      | ❌    |
+
+¹ Only the administrator manages requests globally (HU-11).
+
+² Open to everyone, including visitors: it is a demo request (no payments, nobody processes it) and does not require an account (HU-04, HU-05). The limits (1 unit per kit, 10 per component) and the availability check are business rules validated in the service.
+
+³ Not stated in HU-04; requests are demo data, so deleting should be the exception.
+
+⁴ Items are created together with their request. Adding, removing and emptying the selection, and keeping it after a reload, happen in the frontend before confirming, so they need no permission.
+
+### Épica 3 (Celeste)
+HU-05: Confirm a fictitious request.
+
+| Permission           | ADMIN | TEACHER | STUDENT | GUEST |
+|----------------------|:-----:|:-------:|:-------:|:-----:|
+| requests:create      | ✅    | ✅¹     | ✅¹     | ✅¹   |
+| requests:read        | ✅²   | ❌      | ❌      | ❌    |
+| request-items:create | ✅    | ✅¹     | ✅¹     | ✅¹   |
+
+¹ Anyone can confirm a demo request, without an account (HU-05). The form asks for name and email (notes are optional) and shows a review step before confirming. The request is saved as `confirmed` with an unmistakably fictitious reference (`DEMO-...`) generated by the server; nobody receives or processes it.
+
+² Only the administrator can see the requests (HU-11). In demo mode the personal data is not sent to third parties.
+
+### Épica 4 (Alexia)
+HU-06: Access, profiles and invitations.
+
+| Permission              | ADMIN | TEACHER | STUDENT | GUEST |
+|-------------------------|:-----:|:-------:|:-------:|:-----:|
+| users:read              | ✅    | ❌      | ❌      | ❌    |
+| users:create            | ✅¹   | ❌      | ❌      | ❌    |
+| users:update            | ✅    | ❌      | ❌      | ❌    |
+| users:delete            | ✅²   | ❌      | ❌      | ❌    |
+| roles:read              | ✅    | ❌      | ❌      | ❌    |
+| roles:create            | ✅    | ❌      | ❌      | ❌    |
+| roles:update            | ✅    | ❌      | ❌      | ❌    |
+| roles:delete            | ✅    | ❌      | ❌      | ❌    |
+| permissions:read        | ✅    | ❌      | ❌      | ❌    |
+| permissions:create      | ✅    | ❌      | ❌      | ❌    |
+| permissions:update      | ✅    | ❌      | ❌      | ❌    |
+| permissions:delete      | ✅    | ❌      | ❌      | ❌    |
+| user-roles:read         | ✅    | ❌      | ❌      | ❌    |
+| user-roles:create       | ✅    | ❌      | ❌      | ❌    |
+| user-roles:update       | ✅    | ❌      | ❌      | ❌    |
+| user-roles:delete       | ✅    | ❌      | ❌      | ❌    |
+| role-permissions:read   | ✅    | ❌      | ❌      | ❌    |
+| role-permissions:create | ✅    | ❌      | ❌      | ❌    |
+| role-permissions:delete | ✅    | ❌      | ❌      | ❌    |
+| invitations:read        | ✅    | ✅³     | ❌      | ❌    |
+| invitations:create      | ✅⁴   | ✅⁵     | ❌      | ❌    |
+| invitations:update      | ✅    | ❌      | ❌      | ❌    |
+| invitations:delete      | ✅    | ❌      | ❌      | ❌    |
+
+¹ There is no public registration of internal profiles (HU-06): accounts are created when an invitation is accepted. Login (`POST /api/auth/login`) is public and needs no permission.
+
+² HU-06 controls access with invitations and active accounts, so deactivating a user (`isActive`) is preferred over deleting it.
+
+³ Only the invitations they sent.
+
+⁴ Only the administration invites teachers (HU-06).
+
+⁵ Delegated permission: only teachers with it can invite, and only students. The role of the invitation is set by who invites, the invited person does not choose it. Invitations expire and can only be used once (`expiresAt`, `usedAt`).
+
+### Épica 5 (Celeste)
+HU-07: Browse educational resources.
+
+| Permission         | ADMIN | TEACHER | STUDENT | GUEST |
+|--------------------|:-----:|:-------:|:-------:|:-----:|
+| resources:read     | ✅    | ✅¹     | ✅¹     | ✅¹   |
+| tags:read          | ✅    | ✅      | ✅      | ✅    |
+| resource-tags:read | ✅    | ✅      | ✅      | ✅    |
+
+¹ The library is public (HU-07): it can be filtered by type, topic and difficulty. Only `published` resources are listed; drafts are only visible to their author and to the administrator (HU-08). External links must use HTTPS and show their destination, and demo PDFs are clearly marked.
+
+### Épica 5 (Alexia)
+HU-08: Manage own resources.
+
+| Permission           | ADMIN | TEACHER | STUDENT | GUEST |
+|----------------------|:-----:|:-------:|:-------:|:-----:|
+| resources:create     | ✅    | ✅¹     | ❌      | ❌    |
+| resources:update     | ✅²   | ✅³     | ❌      | ❌    |
+| resources:delete     | ✅²   | ✅³     | ❌      | ❌    |
+| tags:create          | ✅⁴   | ❌      | ❌      | ❌    |
+| tags:update          | ✅⁴   | ❌      | ❌      | ❌    |
+| tags:delete          | ✅⁴   | ❌      | ❌      | ❌    |
+| resource-tags:create | ✅    | ✅³     | ❌      | ❌    |
+| resource-tags:delete | ✅    | ✅³     | ❌      | ❌    |
+
+¹ Invited teachers create their resources as drafts and publish them; drafts and published resources have different validations (HU-08). No real files are stored: the resource only keeps its URL.
+
+² The administration can manage every resource without altering its authorship (`authorId`).
+
+³ Only their own resources.
+
+⁴ Not stated in HU-08; tags are a shared catalogue, so only the administrator maintains them.
+
+### Épica 6 (Celeste)
+HU-09: Take part in a controlled forum.
+
+| Permission              | ADMIN | TEACHER | STUDENT | GUEST |
+|-------------------------|:-----:|:-------:|:-------:|:-----:|
+| forum-categories:read   | ✅    | ✅      | ✅      | ✅¹   |
+| forum-categories:create | ✅    | ❌      | ❌      | ❌    |
+| forum-categories:update | ✅    | ❌      | ❌      | ❌    |
+| forum-categories:delete | ✅    | ❌      | ❌      | ❌    |
+| questions:read          | ✅    | ✅      | ✅      | ✅¹   |
+| questions:create        | ✅    | ✅      | ✅      | ❌    |
+| questions:update        | ✅²   | ✅²     | ✅²     | ❌    |
+| questions:delete        | ✅³   | ❌      | ❌      | ❌    |
+| answers:read            | ✅    | ✅      | ✅      | ✅¹   |
+| answers:create          | ✅    | ✅      | ✅      | ❌    |
+| answers:update          | ✅²   | ✅²     | ✅²     | ❌    |
+| answers:delete          | ✅³   | ❌      | ❌      | ❌    |
+| moderations:read        | ✅    | ✅⁴     | ❌      | ❌    |
+| moderations:create      | ✅    | ✅⁴     | ❌      | ❌    |
+| moderations:update      | ✅⁵   | ❌      | ❌      | ❌    |
+| moderations:delete      | ✅⁵   | ❌      | ❌      | ❌    |
+
+¹ Public reading without an account (HU-09); hidden messages are not shown. User content is displayed as text, never as HTML.
+
+² Only their own questions and answers. The author of a question marks the accepted answer as the solution.
+
+³ Moderation hides messages instead of deleting them; deleting should be the exception.
+
+⁴ Delegated permission (`forum:moderate`). Hiding or restoring a message requires a reason and keeps the original authorship.
+
+⁵ The moderation history should not be changed; only the administrator corrects mistakes.
+
+### Épica 6 (Sebastián)
+HU-10: Use educational simulators.
+
+| Permission                  | ADMIN | TEACHER | STUDENT | GUEST |
+|-----------------------------|:-----:|:-------:|:-------:|:-----:|
+| simulations:read            | ✅    | ✅      | ✅      | ✅¹   |
+| simulations:create          | ✅²   | ❌      | ❌      | ❌    |
+| simulations:update          | ✅²   | ❌      | ❌      | ❌    |
+| simulations:delete          | ✅²   | ❌      | ❌      | ❌    |
+| simulation-articles:read    | ✅    | ✅      | ✅      | ✅¹   |
+| simulation-articles:create  | ✅²   | ❌      | ❌      | ❌    |
+| simulation-articles:delete  | ✅²   | ❌      | ❌      | ❌    |
+| simulation-resources:read   | ✅    | ✅      | ✅      | ✅¹   |
+| simulation-resources:create | ✅²   | ❌      | ❌      | ❌    |
+| simulation-resources:delete | ✅²   | ❌      | ❌      | ❌    |
+
+¹ The catalogue of simulations is public (HU-10), with their objectives, materials and related kits and resources. Falstad (CircuitJS1) and Wokwi are opened as external links when embedding them is not possible.
+
+² Not stated in HU-10; the simulations are a shared catalogue, so only the administrator maintains them. The relations with kits and resources are join tables, so they have no update.
+
+### Épica 7 (Alexia)
+HU-11: Administration and publication of kits.
+
+| Permission              | ADMIN | TEACHER | STUDENT | GUEST |
+|-------------------------|:-----:|:-------:|:-------:|:-----:|
+| article-reviews:read    | ✅    | ✅¹     | ✅²     | ❌    |
+| article-reviews:create  | ✅    | ✅¹     | ❌      | ❌    |
+| article-reviews:update  | ✅    | ✅³     | ❌      | ❌    |
+| article-reviews:delete  | ✅    | ❌      | ❌      | ❌    |
+| stock-movements:read    | ✅    | ✅      | ❌      | ❌    |
+| stock-movements:create  | ✅    | ❌      | ❌      | ❌    |
+| stock-movements:update  | ✅    | ❌      | ❌      | ❌    |
+| stock-movements:delete  | ✅    | ❌      | ❌      | ❌    |
+| audit-logs:read         | ✅    | ❌      | ❌      | ❌    |
+| audit-logs:create       | ❌⁴   | ❌⁴     | ❌⁴     | ❌⁴   |
+| audit-logs:update       | ❌⁵   | ❌      | ❌      | ❌    |
+| audit-logs:delete       | ❌⁵   | ❌      | ❌      | ❌    |
+
+¹ Teachers review the kits sent to review by authorized students: they approve them or return them with observations (HU-11).
+
+² Only authorized students, and only the reviews of their own drafts, so they can read the observations.
+
+³ Only their own reviews.
+
+⁴ Entries are written by the system when permissions or publications change (HU-11), not through the CRUD.
+
+⁵ The audit log must not be altered.
+
+### Épica 7 (Alberto)
+HU-12: Contact and project information.
+
+This permission does not belong to a CRUD entity: the contact form does not store data in any table of the ERD.
+
+| Permission   | ADMIN | TEACHER | STUDENT | GUEST |
+|--------------|:-----:|:-------:|:-------:|:-----:|
+| contact:send | ✅    | ✅      | ✅      | ✅¹   |
+
+¹ Public form (HU-12). In demo mode no real email is sent: the endpoint only validates the data and returns a clear "simulated" message, because there is no mail integration or privacy policy yet.
+
 
 ## Built With
 
-* [Git](https://git-scm.com) - Version control, with GitHub for pull requests and GitHub Actions.
+* [Git](https://git-scm.com) - Version control, with GitHub for pull requests.
 * [Node](https://nodejs.org) - JavaScript runtime. It's advisable to install the LTS version.
 * [PostgreSQL](https://www.postgresql.org/docs/) - Database server.
 * [Bruno](https://docs.usebruno.com/) - API client used to document and test the endpoints.
 * [Vite](https://vite.dev/) - The Build Tool for the Web.
 * [React](https://react.dev/) - A JavaScript library for building user interfaces.
 * [Tailwind CSS](https://tailwindcss.com/) - A utility-first CSS framework for rapid UI development.
-* [Headless UI](https://headlessui.com/) - Unstyled, fully accessible UI components, designed to integrate with Tailwind CSS.
 * [Express](https://expressjs.com/) - Routing, middleware and backend APIs.
 * [Sequelize v6](https://sequelize.org/docs/v6/) - Promise-based Node.js ORM for models and database queries.
 * [npm ci](https://docs.npmjs.com/cli/v11/commands/npm-ci/) - Installing dependencies from a lockfile.
-* [Docker](https://docs.docker.com/compose/) and [Caddy](https://caddyserver.com/) - Production deployment on IsardVDI with automatic HTTPS.
 
 ## Acknowledgments
 

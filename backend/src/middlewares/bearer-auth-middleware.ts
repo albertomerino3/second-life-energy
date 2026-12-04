@@ -5,7 +5,11 @@ import { User } from "../modules/users/user.model.js";
 export async function bearerAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
 
     const authorization = req.headers.authorization;
-    if (!authorization || authorization.indexOf("Bearer ") != 0) {
+    if (!authorization) {
+        next();
+        return;
+    }
+    if (authorization.indexOf("Bearer ") != 0) {
         res.status(401).json({ message: "Token Bearer required" });
         return;
     }
