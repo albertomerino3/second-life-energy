@@ -82,6 +82,58 @@ Para deshacer todo a mano, el orden es **primero seeders y luego migraciones**: 
 | `20261117100200-ejemplo-change-skill-category-length` | Cambiar tipo o tamaño de una columna | `changeColumn` (el `down` la deja como estaba) |
 | `20261117100300-ejemplo-add-index-enrollment-status` | Índice para buscar más rápido | `addIndex` / `removeIndex` |
 
+// 2. Añadir la FK a Permission (up)
+        await queryInterface.addColumn(
+            "permissions",
+            "exam_resource_id",
+            {
+                type: Sequelize.INTEGER,
+                allowNull: true,
+
+                references: {
+                    model: "exam_resources",
+                    key: "id",
+                },
+
+                onUpdate: "CASCADE",
+                onDelete: "SET NULL",
+            }
+        );
+    (down)
+    async down(queryInterface) {
+
+        // Primero quitamos la FK
+        await queryInterface.removeColumn(
+            "permissions",
+            "exam_resource_id"
+        );
+
+        // Después eliminamos la tabla nueva
+        await queryInterface.dropTable("exam_resources");
+
+        // Eliminamos el tipo ENUM de PostgreSQL
+        await queryInterface.sequelize.query(
+            'DROP TYPE IF EXISTS "enum_exam_resources_state";'
+        );
+    },
+
+    -------
+    seed
+            {
+                name: "Recurso de examen 1",
+                state: "ACTIV",
+                created_at: new Date(),
+                updated_at: new Date(),
+            },
+
+            async down(queryInterface) {
+            await queryInterface.bulkDelete(
+            "exam_resources",
+            null,
+            {}
+        );
+    },
+
 ## 7. Seeders (`database/ivan/seeders`)
 
 | Archivo | Caso de examen | Qué usa |
