@@ -407,6 +407,11 @@ y ahora: npx sequelize-cli db:migrate y npx sequelize-cli db:seed:all
 
 
 
+
+
+
+
+
 1. cambiar tabla de permisos
 2. modificar el .env.development
 3. instalar dependencias [  npm ci, npm install  ]
@@ -454,41 +459,53 @@ SELECT * FROM user_roles;
 
 18. para el ejercicio de las fechas:
 
-en article.routes.ts
+19. en article.routes.ts
+
 [ router.get("/created-between/:startDate/:endDate", authorize("articles:read"), ArticleController.getCreatedBetween); ]
 
 
+20. en article.controller.ts
+
+static async getCreatedBetween(req: Request, res: Response, next: NextFunction) {
+        try {
+            const { startDate, endDate } = req.params;
+            const start = new Date(`${startDate}T00:00:00.000Z`);
+            const end = new Date(`${endDate}T23:59:59.999Z`);
+
+            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+                res.status(400).json({ message: "Invalid startDate or endDate format (use YYYY-MM-DD)" });
+                return;
+            }
+
+            const articles = await ArticleService.findCreatedBetween(start, end);
+            res.json(articles);
+        } catch (error) {
+            next(error);
+        }
+    }
 
 
+21. en article.service.ts
 
 
+static async findCreatedBetween(startDate: Date, endDate: Date) {
+        return Article.findAll({
+            where: {
+                createdAt: {
+                    [Op.between]: [startDate, endDate],
+                },
+            },
+            include: [
+                { model: ArticleCategory, as: "category", attributes: ["id", "name"] },
+                { model: ArticleImage, as: "images", attributes: ["id", "url", "altText", "sortOrder"] },
+            ],
+            order: [["createdAt", "ASC"]],
+        });
+    }
 
-# Chuleta Bruno: ejercicios 4, 5 y 6
+22. en bruno creamos un GET nuevo
+[ http://localhost:3000/api/articles/created-between/2025-01-01/2026-12-31 ]
 
-**Antes de empezar**
-- API arrancada desde `backend` (reiníciala si cambiaste algo de roles o permisos).
-- En pgAdmin, `examen@examen.es` tiene **solo** el rol `EXAMINER` (cámbialo, no añadas otro).
-- Haz **login** con `examen@examen.es` / `examen` y copia el token nuevo.
+23. copiamos el bearer token de pepe
+24. nos debería de dar un 200 OK
 
-## 4. GET con EXAMINER (debe funcionar)
-1. Nueva petición `GET {{baseUrl}}/articles`.
-2. Auth → Bearer Token → pega el token de `examen@examen.es`.
-3. Send → debe dar **200 OK** con la lista (o `[]`).
-4. Pantallazo: petición + respuesta a la derecha.
-
-## 5. POST con EXAMINER (debe dar 403)
-1. Nueva petición `POST {{baseUrl}}/articles`, Body → JSON **válido** (todos los campos obligatorios). Si el body es inválido, puede salir 400 y no 403.
-2. Auth → mismo token de `examen@examen.es`.
-3. Send → debe dar **403 Forbidden**.
-4. Pantallazo: petición + 403 a la derecha.
-
-## 6. Mismo POST con ADMIN (debe funcionar)
-1. Login con un usuario ADMIN (el de `seed-users`) y copia su token.
-2. Misma petición POST del ejercicio 5, mismo body, pero con el **token del ADMIN**.
-3. Send → debe dar **201 Created** (o 200).
-4. Pantallazo: petición + respuesta a la derecha.
-
-## Detalles
-- Todos los pantallazos van en `backend/docs/screenshots`.
-- Si sale **401**: token mal pegado o caducado (`JWT_EXPIRES_IN=1h`), haz login otra vez.
-- Si el GET sale
