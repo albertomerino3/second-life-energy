@@ -401,9 +401,67 @@ module.exports = {
 
 y ahora: npx sequelize-cli db:migrate y npx sequelize-cli db:seed:all
 
-en backend hacemos el npm run dev
-en bruno importamos la colección, comprobamos que la api funciona con el local host
-y ahora en auth ponemos el user y copiamos el token
+
+
+
+
+
+
+1. cambiar tabla de permisos
+2. modificar el .env.development
+3. instalar dependencias [  npm ci, npm install  ]
+4. arrancar la API [  npm run dev  ]
+5. preparar la base de datos vacía ( en pgadmin4 )
+6. ejecutar npm run db:migrate 
+7. ejecutar npm run db:seed
+8. añadir el código de la chuleta , modificando
+
+  [  npx sequelize-cli seed:generate —name seed-auditor-role  ]
+
+  [  npx sequelize-cli seed:generate —name seed-auditor-role-permission  ]
+
+  [  npx sequelize-cli db:migrate  ]
+  [  npx sequelize-cli db:seed:all  ]
+
+9. ahora se comprueba en pgAdmin4 que en roles hay un id 6 , y en roles-permissions, abajo del todo tenemos los permisos que necesitamos
+10. comprobamos en la tabla permissions que son efectivamente esos id
+11. en bruno comprobamos que la API funciona
+12. en Auth, hacemos un POST con http://localhost:3000/api/auth/register
+13. ahora en Auth metemos las credenciales
+14. asignamos a pepe el rol auditor
+15. en la BD examen hacemos query tool y ponemos esto
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+ORDER BY table_name;
+
+SELECT *
+FROM users
+WHERE email = 'pepe@auditor.es';
+
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT id, 6
+FROM users
+WHERE email = 'pepe@auditor.es';
+
+16. ahora comprobamos que todo ha funcionado, tendríamos que ver el id del user con el id del rol
+
+SELECT * FROM user_roles;
+
+17. ya podemos logearnos de nuevo, copiar el token, y comprobar haciendo el GET y DELETE (podemos probar con el article/2)
+
+18. para el ejercicio de las fechas:
+
+en article.routes.ts
+[ router.get("/created-between/:startDate/:endDate", authorize("articles:read"), ArticleController.getCreatedBetween); ]
+
+
+
+
+
+
 
 # Chuleta Bruno: ejercicios 4, 5 y 6
 
