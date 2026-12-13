@@ -1,23 +1,23 @@
 info:
-  name: "http://localhost:3000/api/users/{{userId}}"
+  name: http://localhost:3000/api/users/{{userId}}
   type: http
-  seq: 4
+  seq: 5
 
 http:
   method: PUT
-  url: "http://localhost:3000/api/users/{{userId}}"
+  url: http://localhost:3000/api/users/{{userId}}
   body:
     type: multipart-form
     data:
       - name: name
         type: text
-        value: "Pepe"
+        value: Pepe
       - name: email
         type: text
-        value: "pepenuevo@gmail.com"
+        value: pepenuevo@gmail.com
       - name: password
         type: text
-        value: "Demo1234!"
+        value: Demo1234!
       - name: isActive
         type: text
         value: "false"

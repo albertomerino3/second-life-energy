@@ -24,6 +24,22 @@ export class UserController {
         }
     }
 
+    static async getUpdatedAfter(req: Request, res: Response, next: NextFunction) {
+    try {
+        const date = new Date(String(req.params.date));
+        if (isNaN(date.getTime())) {
+            res.status(400).json({
+                message: "Invalid date",
+            });
+            return;
+        }
+        const users = await UserService.findUpdatedAfter(date);
+        res.json(users);
+    } catch (error) {
+        next(error);
+    }
+}
+
     static async getById(req: Request, res: Response, next: NextFunction) {
         try {
             const id = Number(req.params.id);

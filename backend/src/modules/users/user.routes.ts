@@ -10,6 +10,8 @@ router.use(bearerAuth);
 
 router.get("/", authorize("users:read"), UserController.getAll);
 
+router.get("/updated-after/:date", authorize("users:read"), UserController.getUpdatedAfter);
+
 router.get("/:id", authorize("users:read"), UserController.getById);
 
 router.post("/", authorize("users:create"), upload.single("image"), UserController.create);
