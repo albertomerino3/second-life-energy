@@ -1,21 +1,22 @@
-import { useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import Button from '../../../components/ui/Button'
-import InvitationList from '../components/InvitationList.js'
-import InvitationModal from '../components/InvitationModal.js'
-import InvitationDeleteModal from '../components/InvitationDeleteModal.js'
-import { useInvitations } from '../hooks/useInvitations.js'
-import type { Invitation, InvitationPayload } from '../types/invitation.js'
+import ListState from '../../../components/ui/ListState'
+import InvitationList from '../components/InvitationList'
+import InvitationModal from '../components/InvitationModal'
+import InvitationDeleteModal from '../components/InvitationDeleteModal'
+import { useInvitations } from '../hooks/useInvitations'
+import type { Invitation, InvitationPayload } from '../types/invitation'
 
 function InvitationsPage() {
-    const { invitations, loading, error, setError, loadInvitations, saveInvitation, deleteInvitation } = useInvitations()
+    const titleId = useId()
+    const { invitations, loading, error, loadedAt, reload, saveInvitation, deleteInvitation } = useInvitations()
     const [modalOpen, setModalOpen] = useState(false)
     const [selectedInvitation, setSelectedInvitation] = useState<Invitation | null>(null)
-    const [deleting, setDeleting] = useState(false)
     const [invitationToDelete, setInvitationToDelete] = useState<Invitation | null>(null)
-    const deletingRef = useRef(false)
+    const [notice, setNotice] = useState('')
 
     function openModal(invitation: Invitation | null) {
-        setError(null)
+        setNotice('')
         setSelectedInvitation(invitation)
         setModalOpen(true)
     }
@@ -23,65 +24,51 @@ function InvitationsPage() {
     async function handleSave(payload: InvitationPayload) {
         await saveInvitation(selectedInvitation?.id ?? null, payload)
         setModalOpen(false)
+        setNotice(selectedInvitation ? 'Invitación actualizada.' : 'Invitación creada.')
     }
 
-    async function handleDelete() {
-        if (deletingRef.current || !invitationToDelete) return
-        deletingRef.current = true
-        setDeleting(true)
-        try {
-            await deleteInvitation(invitationToDelete.id)
-            setInvitationToDelete(null)
-        } catch {
-            // Keep the dialog open so the user can retry a failed backend deletion.
-        } finally {
-            deletingRef.current = false
-            setDeleting(false)
-        }
+    async function handleDelete(invitation: Invitation) {
+        await deleteInvitation(invitation.id)
+        setNotice('Invitación eliminada.')
     }
 
     return (
-        <main className="mx-auto max-w-6xl p-4 sm:p-6">
-            <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <h1 className="text-3xl font-bold">Invitation list</h1>
-                <Button onClick={() => openModal(null)} disabled={loading || deleting}
-                    className="rounded px-4 py-2 disabled:opacity-50">New invitation</Button>
-            </div>
-
-            {error && !modalOpen && (
-                <div className="mb-4">
-                    <p role="alert" className="text-red-600">{error}</p>
-                    <Button variant="secondary" disabled={loading || deleting}
-                        onClick={() => void loadInvitations()} className="mt-2 rounded px-4 py-2">
-                        Reload
-                    </Button>
+        <section aria-labelledby={titleId} className="flex flex-col gap-6">
+            <div>
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex flex-col gap-1">
+                        <h2 id={titleId} className="text-h3 font-semibold text-text-heading">Invitaciones</h2>
+                        <p className="text-body-sm text-text-secondary">Acceso por invitación: cada persona recibe el rol que le asigna quien la invita.</p>
+                    </div>
+                    <Button onClick={() => openModal(null)} disabled={loading} className="w-full shrink-0 sm:w-auto">Nueva invitación</Button>
                 </div>
-            )}
-
-            {loading ? (
-                <p role="status">Loading invitations...</p>
-            ) : invitations.length === 0 ? (
-                !error && <p>No invitations available.</p>
-            ) : (
-                <InvitationList invitations={invitations}
-                    onEdit={deleting ? undefined : (id) => {
-                        const invitation = invitations.find((item) => item.id === id)
-                        if (invitation) openModal(invitation)
-                    }}
-                    onDelete={deleting ? undefined : (id) => {
-                        const invitation = invitations.find((item) => item.id === id)
-                        if (invitation) {
-                            setError(null)
-                            setInvitationToDelete(invitation)
-                        }
-                    }} />
-            )}
+                <div aria-live="polite">
+                    {notice && <p className="mt-4 rounded-md border-l-4 border-state-success bg-state-success-surface px-4 py-3 text-body-sm text-text-primary">{notice}</p>}
+                </div>
+            </div>
+            {loading ? <ListState state="loading" loadingText="Cargando invitaciones…" />
+                : error ? <ListState state="error" title="No se pudieron cargar las invitaciones" onAction={() => void reload()} />
+                    : invitations.length === 0 ? <ListState state="empty" title="Todavía no hay invitaciones"
+                        message="Crea una invitación para dar acceso a profesorado o alumnado colaborador."
+                        actionLabel="Nueva invitación" onAction={() => openModal(null)} />
+                        : <InvitationList invitations={invitations} now={loadedAt}
+                            onEdit={(id) => {
+                                const invitation = invitations.find((item) => item.id === id)
+                                if (invitation) openModal(invitation)
+                            }}
+                            onDelete={(id) => {
+                                const invitation = invitations.find((item) => item.id === id)
+                                if (invitation) {
+                                    setNotice('')
+                                    setInvitationToDelete(invitation)
+                                }
+                            }} />}
             {modalOpen && <InvitationModal invitation={selectedInvitation} onSave={handleSave}
                 onClose={() => setModalOpen(false)} />}
-            {invitationToDelete && <InvitationDeleteModal invitation={invitationToDelete} deleting={deleting}
-                error={error}
-                onConfirm={() => void handleDelete()} onClose={() => setInvitationToDelete(null)} />}
-        </main>
+            {invitationToDelete && <InvitationDeleteModal invitation={invitationToDelete}
+                onConfirm={() => handleDelete(invitationToDelete)}
+                onClose={() => setInvitationToDelete(null)} />}
+        </section>
     )
 }
 

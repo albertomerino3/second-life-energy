@@ -13,7 +13,7 @@ export const invitationService = {
             roleService.getAll()]);
 
         const names = new Map(roles.map(role => [role.id, role.name]))
-        return invitations.map(invitation => ({ ...invitation, role: names.get(invitation.roleId) ?? 'Unknown role' }))
+        return invitations.map(invitation => ({ ...invitation, role: names.get(invitation.roleId) ?? 'Rol desconocido' }))
     },
 
     getById: (id: number) => apiFetch<Invitation>(`/invitations/${id}`, {

@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import Button from '../../../components/ui/Button'
-import type { Invitation, InvitationPayload } from '../types/invitation.js'
-import InvitationFormFields from './InvitationFormFields.js'
-import type { InvitationFormValues } from './InvitationFormFields.js'
-import { useRoles } from '../../roles/hooks/useRoles.js'
+import type { Invitation, InvitationPayload } from '../types/invitation'
+import InvitationFormFields from './InvitationFormFields'
+import type { InvitationFormValues } from './InvitationFormFields'
+import { useRoles } from '../../roles/hooks/useRoles'
 
 interface InvitationFormProps {
     invitation: Invitation | null
@@ -22,6 +22,7 @@ function InvitationForm({ invitation, onSave, onCancel, onSavingChange }: Invita
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const submitting = useRef(false)
+    const unavailable = loading || !!rolesError || roles.length === 0
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
@@ -33,7 +34,7 @@ function InvitationForm({ invitation, onSave, onCancel, onSavingChange }: Invita
         }
 
         if (loading || rolesError || !roles.some(role => role.id === payload.roleId) || !payload.email || payload.email.length > 255) {
-            setError('Check the email and the role.')
+            setError('Revisa el correo electrónico y el rol.')
             return
         }
 
@@ -43,8 +44,8 @@ function InvitationForm({ invitation, onSave, onCancel, onSavingChange }: Invita
         setError(null)
         try {
             await onSave(payload)
-        } catch (error) {
-            setError(error instanceof Error ? error.message : 'Could not save the invitation. Please try again.')
+        } catch {
+            setError('No se pudo guardar la invitación. Revisa los datos e inténtalo de nuevo.')
         } finally {
             submitting.current = false
             setSaving(false)
@@ -53,18 +54,27 @@ function InvitationForm({ invitation, onSave, onCancel, onSavingChange }: Invita
     }
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-4" aria-busy={saving}>
-            {loading && <p role="status">Loading roles...</p>}
-            {rolesError && <div><p role="alert" className="text-red-600">{rolesError}</p><Button type="button" onClick={() => void reload()} variant="secondary" className="rounded px-3 py-2">Reload roles</Button></div>}
-            {!loading && !rolesError && roles.length === 0 && <p role="status">No roles available. Create one in the Roles section before saving an invitation.</p>}
-            <InvitationFormFields values={values} roles={roles} disabled={saving || loading || !!rolesError || roles.length === 0}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4" aria-busy={saving || loading}>
+            <p className="rounded-md border-l-4 border-state-info bg-state-info-surface px-4 py-3 text-body-sm text-text-primary">
+                No hay registro público. La persona invitada no elige su rol: lo asigna quien la invita.
+            </p>
+            {loading && <p role="status" className="text-body-sm text-text-secondary">Cargando roles…</p>}
+            {rolesError && <div role="alert" className="flex flex-col gap-3 rounded-md border-l-4 border-state-error bg-state-error-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-body-sm text-text-primary"><span aria-hidden="true">⚠ </span>{rolesError}</p>
+                <Button variant="secondary" onClick={() => void reload()} className="shrink-0">Reintentar</Button>
+            </div>}
+            {!loading && !rolesError && roles.length === 0 && <p role="status" className="text-body-sm text-text-secondary">
+                No hay roles. Crea uno en la sección Roles antes de guardar una invitación.
+            </p>}
+            <InvitationFormFields values={values} roles={roles} disabled={saving || unavailable}
                 onChange={(field, value) => setValues((previous) => ({ ...previous, [field]: value }))} />
-            {error && <p role="alert" className="text-red-600">{error}</p>}
-            <div className="flex justify-end gap-2">
-                <Button type="button" variant="secondary" disabled={saving} onClick={onCancel}
-                    className="rounded px-4 py-2 disabled:opacity-50">Cancel</Button>
-                <Button type="submit" disabled={saving || loading || !!rolesError || roles.length === 0} className="rounded px-4 py-2 disabled:opacity-50">
-                    {saving ? 'Saving...' : invitation ? 'Save changes' : 'Create invitation'}
+            {error && <p role="alert" className="rounded-md border-l-4 border-state-error bg-state-error-surface px-4 py-3 text-body-sm text-text-primary">
+                <span aria-hidden="true">⚠ </span>{error}
+            </p>}
+            <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+                <Button variant="secondary" disabled={saving} onClick={onCancel}>Cancelar</Button>
+                <Button type="submit" disabled={saving || unavailable}>
+                    {saving ? 'Guardando…' : invitation ? 'Guardar cambios' : 'Crear invitación'}
                 </Button>
             </div>
         </form>

@@ -1,6 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import Button from '../../../components/ui/Button'
+import DeleteButton from '../../../components/ui/DeleteButton'
+import Dialog from '../../../components/ui/Dialog'
+import { Field, TextArea, TextInput } from '../../../components/ui/FormField'
+import ListState from '../../../components/ui/ListState'
+import { roleLabel } from '../components/roleLabels'
 import { useRoles } from '../hooks/useRoles'
 import { roleService } from '../services/roleService'
 import type { Role } from '../services/roleService'
@@ -8,23 +13,18 @@ import type { Role } from '../services/roleService'
 function RoleDialog({ role, remove, onClose, onSaved }: {
     role: Role | null; remove: boolean; onClose: () => void; onSaved: () => Promise<void>
 }) {
-    const dialog = useRef<HTMLDialogElement>(null)
-    const title = useId()
+    const formId = useId()
     const [name, setName] = useState(role?.name ?? '')
     const [description, setDescription] = useState(role?.description ?? '')
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
     const submitting = useRef(false)
-    useEffect(() => {
-        const element = dialog.current
-        element?.showModal()
-        return () => element?.close()
-    }, [])
+
     async function submit(event: FormEvent) {
         event.preventDefault()
         if (submitting.current) return
         if (!remove && (!name.trim() || name.trim().length > 100 || description.trim().length > 255)) {
-            setError('Enter a name between 1 and 100 characters and a description up to 255.')
+            setError('Escribe un nombre de 1 a 100 caracteres y una descripción de 255 como máximo.')
             return
         }
         submitting.current = true
@@ -36,7 +36,9 @@ function RoleDialog({ role, remove, onClose, onSaved }: {
             else if (role) await roleService.update(role.id, payload)
             else await roleService.create(payload)
         } catch {
-            setError(remove ? 'Could not delete the role. Check that it has no associated users or invitations.' : 'Could not save the role. Check that the name is unique and try again.')
+            setError(remove
+                ? 'No se pudo eliminar el rol. Comprueba que no tenga usuarios ni invitaciones asociados.'
+                : 'No se pudo guardar el rol. Comprueba que el nombre no esté repetido e inténtalo de nuevo.')
             submitting.current = false
             setBusy(false)
             return
@@ -44,55 +46,72 @@ function RoleDialog({ role, remove, onClose, onSaved }: {
         await onSaved()
         onClose()
     }
-    const inputClass = 'mt-1 w-full rounded border border-gray-300 p-2'
-    return <dialog ref={dialog} aria-labelledby={title} aria-busy={busy}
-        onCancel={event => { event.preventDefault(); if (!busy) onClose() }}
-        className="fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg bg-white p-6 shadow-xl backdrop:bg-black/50">
-        <h2 id={title} className="mb-4 text-xl font-bold">{remove ? 'Delete role' : role ? 'Edit role' : 'New role'}</h2>
-        <form onSubmit={submit} className="space-y-4">
-            {remove ? <p>Do you want to delete the role <strong>{role?.name}</strong>? This action cannot be undone.</p> : <>
-                <label className="block">Name
-                    <input autoFocus required maxLength={100} pattern=".*\S.*" value={name} disabled={busy}
-                        onChange={event => setName(event.target.value)} className={inputClass} />
-                </label>
-                <label className="block">Description (optional)
-                    <textarea rows={3} maxLength={255} value={description} disabled={busy}
-                        onChange={event => setDescription(event.target.value)} className={inputClass} />
-                </label>
-            </>}
-            {error && <p role="alert" className="text-red-600">{error}</p>}
-            <div className="flex justify-end gap-2">
-                <Button autoFocus={remove} type="button" variant="secondary" disabled={busy} onClick={onClose} className="rounded px-4 py-2">Cancel</Button>
-                <Button type="submit" variant={remove ? 'danger' : 'primary'} disabled={busy} className="rounded px-4 py-2 disabled:opacity-50">
-                    {busy ? 'Processing...' : remove ? 'Delete' : role ? 'Save changes' : 'Create role'}
-                </Button>
-            </div>
+
+    return <Dialog open size={remove ? 'sm' : 'md'} title={remove ? 'Eliminar rol' : role ? 'Editar rol' : 'Nuevo rol'}
+        onClose={() => { if (!busy) onClose() }}
+        footer={<>
+            <Button variant="secondary" disabled={busy} onClick={onClose}>Cancelar</Button>
+            <Button type="submit" form={formId} variant={remove ? 'destructive' : 'primary'} disabled={busy}>
+                {busy ? (remove ? 'Eliminando…' : 'Guardando…') : remove ? 'Eliminar' : role ? 'Guardar cambios' : 'Crear rol'}
+            </Button>
+        </>}>
+        <form id={formId} onSubmit={submit} aria-busy={busy} className="flex flex-col gap-4">
+            {remove
+                ? <p className="text-body text-text-primary [overflow-wrap:anywhere]">
+                    ¿Quieres eliminar el rol <strong className="font-semibold">{role?.name}</strong>? Esta acción no se puede deshacer.
+                </p>
+                : <>
+                    <Field id={`${formId}-name`} label="Nombre *" hint="Identificador interno, por ejemplo teacher.">
+                        <TextInput id={`${formId}-name`} required maxLength={100} pattern=".*\S.*" value={name} disabled={busy}
+                            describedBy={`${formId}-name-message`}
+                            onChange={event => setName(event.target.value)} />
+                    </Field>
+                    <Field id={`${formId}-description`} label="Descripción (opcional)" hint="Máximo 255 caracteres.">
+                        <TextArea id={`${formId}-description`} rows={3} maxLength={255} value={description} disabled={busy}
+                            describedBy={`${formId}-description-message`}
+                            onChange={event => setDescription(event.target.value)} />
+                    </Field>
+                </>}
+            {error && <p role="alert" className="rounded-md border-l-4 border-state-error bg-state-error-surface px-4 py-3 text-body-sm text-text-primary">
+                <span aria-hidden="true">⚠ </span>{error}
+            </p>}
         </form>
-    </dialog>
+    </Dialog>
 }
 
 export default function RolesPage() {
+    const titleId = useId()
     const { roles, loading, error, reload } = useRoles()
     const [dialog, setDialog] = useState<{ role: Role | null; remove: boolean } | null>(null)
-    return <main className="mx-auto max-w-6xl p-4 sm:p-6">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-3xl font-bold">Role list</h1>
-            <Button disabled={loading} onClick={() => setDialog({ role: null, remove: false })} className="rounded px-4 py-2">New role</Button>
+
+    return <section aria-labelledby={titleId} className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-1">
+                <h2 id={titleId} className="text-h3 font-semibold text-text-heading">Roles</h2>
+                <p className="text-body-sm text-text-secondary">Roles que se pueden asignar a las cuentas y a las invitaciones.</p>
+            </div>
+            <Button disabled={loading} onClick={() => setDialog({ role: null, remove: false })} className="w-full shrink-0 sm:w-auto">Nuevo rol</Button>
         </div>
-        {error && <div className="mb-4"><p role="alert" className="text-red-600">{error}</p><Button onClick={() => void reload()} disabled={loading} variant="secondary" className="mt-2 rounded px-4 py-2">Reload</Button></div>}
-        {loading ? <p role="status">Loading roles...</p> : !error && roles.length === 0 ? <p>No roles available. Create one to send invitations.</p> :
-            <ul aria-label="Role list" className="space-y-3">
-                {roles.map(role => <li key={role.id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-                    <div className="min-w-0">
-                        <p className="font-semibold [overflow-wrap:anywhere]">{role.name}</p>
-                        {role.description && <p className="text-sm text-gray-600 [overflow-wrap:anywhere]">{role.description}</p>}
-                    </div>
-                    <div className="flex gap-2">
-                        <Button variant="secondary" aria-label={`Edit ${role.name}`} onClick={() => setDialog({ role, remove: false })} className="rounded px-3 py-2">Edit</Button>
-                        <Button variant="danger" aria-label={`Delete ${role.name}`} onClick={() => setDialog({ role, remove: true })} className="rounded px-3 py-2">Delete</Button>
-                    </div>
-                </li>)}
-            </ul>}
+        {loading ? <ListState state="loading" loadingText="Cargando roles…" />
+            : error ? <ListState state="error" title="No se pudieron cargar los roles" onAction={() => void reload()} />
+                : roles.length === 0 ? <ListState state="empty" title="Todavía no hay roles"
+                    message="Crea un rol para poder enviar invitaciones."
+                    actionLabel="Nuevo rol" onAction={() => setDialog({ role: null, remove: false })} />
+                    : <ul aria-label="Roles" className="overflow-hidden rounded-lg border border-border-default bg-surface-default">
+                        {roles.map(role => <li key={role.id}
+                            className="flex flex-col gap-3 border-t border-border-default px-4 py-4 first:border-t-0 sm:flex-row sm:items-center sm:gap-4 lg:px-6">
+                            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                                <h3 className="text-label font-semibold text-text-primary [overflow-wrap:anywhere]">{roleLabel(role.name)}</h3>
+                                <p className="text-body-sm text-text-secondary [overflow-wrap:anywhere]">
+                                    Identificador: {role.name}{role.description && ` · ${role.description}`}
+                                </p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                <Button variant="tertiary" aria-label={`Editar el rol ${role.name}`} onClick={() => setDialog({ role, remove: false })}>Editar</Button>
+                                <DeleteButton aria-label={`Eliminar el rol ${role.name}`} onClick={() => setDialog({ role, remove: true })} />
+                            </div>
+                        </li>)}
+                    </ul>}
         {dialog && <RoleDialog {...dialog} onClose={() => setDialog(null)} onSaved={reload} />}
-    </main>
+    </section>
 }

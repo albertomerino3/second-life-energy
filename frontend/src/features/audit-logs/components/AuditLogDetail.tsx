@@ -1,11 +1,10 @@
-import { useEffect, useId, useRef } from 'react'
 import Button from '../../../components/ui/Button'
-import type { AuditLog } from '../types/auditLog.js'
+import Dialog from '../../../components/ui/Dialog'
+import type { AuditLog } from '../types/auditLog'
+import { actionLabel, entityLabel, formatDateTime, userLabel } from './auditLabels'
 
 interface Change { field: string; before: unknown; after: unknown }
 
-// Compara previousValues y newValues y devuelve solo los campos que cambiaron.
-// CREATE (previous null) lista todos los campos nuevos; DELETE (new null) todos los eliminados.
 function getChanges(log: AuditLog): Change[] {
     const before = log.previousValues ?? {}
     const after = log.newValues ?? {}
@@ -20,43 +19,33 @@ function formatValue(value: unknown) {
 }
 
 export default function AuditLogDetail({ log, onClose }: { log: AuditLog; onClose: () => void }) {
-    const dialog = useRef<HTMLDialogElement>(null)
-    const title = useId()
     const changes = getChanges(log)
 
-    useEffect(() => {
-        const element = dialog.current
-        element?.showModal()
-        return () => element?.close()
-    }, [])
-
-    return <dialog ref={dialog} aria-labelledby={title} onCancel={event => { event.preventDefault(); onClose() }}
-        className="fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl backdrop:bg-black/50">
-        <h2 id={title} className="mb-1 text-xl font-bold">{log.action} on {log.entity} #{log.entityId}</h2>
-        <p className="mb-4 text-sm text-gray-600">
-            {new Date(log.createdAt).toLocaleString()} by {log.userId ? `user ${log.userId}` : 'the system'}
-        </p>
-        {changes.length === 0 ? <p>No field changes were recorded.</p> :
-            <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                    <thead className="border-b border-gray-200">
+    return <Dialog open size="lg" onClose={onClose}
+        title={`${actionLabel(log.action)} · ${entityLabel(log.entity)} #${log.entityId}`}
+        description={`${formatDateTime(log.createdAt)} · ${log.userId === null ? 'Acción del sistema' : `Por ${userLabel(log)}`}`}
+        footer={<Button variant="secondary" onClick={onClose}>Cerrar</Button>}>
+        {changes.length === 0
+            ? <p className="text-body text-text-primary">No se registraron cambios en los campos.</p>
+            : <div role="region" aria-label="Cambios registrados (desplazable)" tabIndex={0}
+                className="overflow-x-auto rounded-lg border border-border-default">
+                <table className="w-full min-w-[28rem] text-left text-body-sm text-text-primary">
+                    <caption className="sr-only">Cambios registrados</caption>
+                    <thead className="border-b border-border-default bg-surface-muted">
                         <tr>
-                            <th scope="col" className="py-2 pr-4 font-semibold">Field</th>
-                            <th scope="col" className="py-2 pr-4 font-semibold">Before</th>
-                            <th scope="col" className="py-2 font-semibold">After</th>
+                            <th scope="col" className="px-4 py-3 font-semibold">Campo</th>
+                            <th scope="col" className="px-4 py-3 font-semibold">Antes</th>
+                            <th scope="col" className="px-4 py-3 font-semibold">Después</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
-                        {changes.map(change => <tr key={change.field}>
-                            <th scope="row" className="py-2 pr-4 font-medium">{change.field}</th>
-                            <td className="py-2 pr-4 text-red-700 [overflow-wrap:anywhere]">{formatValue(change.before)}</td>
-                            <td className="py-2 text-green-700 [overflow-wrap:anywhere]">{formatValue(change.after)}</td>
+                    <tbody>
+                        {changes.map(change => <tr key={change.field} className="border-t border-border-default first:border-t-0">
+                            <th scope="row" className="px-4 py-3 font-semibold">{change.field}</th>
+                            <td className="px-4 py-3 text-state-error [overflow-wrap:anywhere]">{formatValue(change.before)}</td>
+                            <td className="px-4 py-3 text-state-success [overflow-wrap:anywhere]">{formatValue(change.after)}</td>
                         </tr>)}
                     </tbody>
                 </table>
             </div>}
-        <div className="mt-6 flex justify-end">
-            <Button autoFocus type="button" variant="secondary" onClick={onClose} className="rounded px-4 py-2">Close</Button>
-        </div>
-    </dialog>
+    </Dialog>
 }

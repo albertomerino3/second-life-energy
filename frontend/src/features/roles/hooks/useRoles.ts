@@ -10,7 +10,7 @@ export function useRoles() {
         setLoading(true)
         setError('')
         try { setRoles(await roleService.getAll()) }
-        catch { setError('Could not load roles.') }
+        catch { setError('No se pudieron cargar los roles.') }
         finally { setLoading(false) }
     }, [])
     useEffect(() => {
@@ -18,7 +18,7 @@ export function useRoles() {
         void roleService.getAll().then(data => {
             if (active) setRoles(data)
         }).catch(() => {
-            if (active) setError('Could not load roles.')
+            if (active) setError('No se pudieron cargar los roles.')
         }).finally(() => {
             if (active) setLoading(false)
         })

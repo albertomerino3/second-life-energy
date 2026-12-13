@@ -1,26 +1,28 @@
 import { useCallback, useEffect, useState } from 'react'
-import { resourceService } from '../services/resourceService.js'
-import type { Resource, ResourcePayload } from '../types/resource.js'
+import { resourceService } from '../services/resourceService'
+import type { Resource, ResourcePayload } from '../types/resource'
 
 export function useResources() {
     const [resources, setResources] = useState<Resource[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
 
-    const load = useCallback(async () => {
-        try {
+    const load = useCallback(() => resourceService.getAll()
+        .then(data => {
+            setResources(data)
             setError('')
-            setResources(await resourceService.getAll())
-        } catch {
-            setError('Could not load resources.')
-        } finally {
-            setLoading(false)
-        }
-    }, [])
+        })
+        .catch(() => setError('No se pudieron cargar los recursos.'))
+        .finally(() => setLoading(false)), [])
 
     useEffect(() => { void load() }, [load])
 
-    // Guardar y borrar lanzan el error: el diálogo que los llama lo muestra junto al formulario.
+    const reload = useCallback(() => {
+        setLoading(true)
+        setError('')
+        return load()
+    }, [load])
+
     async function saveResource(id: number | null, payload: ResourcePayload) {
         if (id === null) await resourceService.create(payload)
         else await resourceService.update(id, payload)
@@ -32,5 +34,5 @@ export function useResources() {
         await load()
     }
 
-    return { resources, loading, error, reload: load, saveResource, deleteResource }
+    return { resources, loading, error, reload, saveResource, deleteResource }
 }

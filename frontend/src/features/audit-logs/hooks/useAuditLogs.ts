@@ -1,34 +1,47 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { auditLogService } from '../services/auditLogService'
-import type { AuditLogFilters, AuditLogPage } from '../types/auditLog.js'
+import type { AuditLog, AuditLogFilters } from '../types/auditLog'
 
 export const PAGE_SIZE = 20
 
-const EMPTY_PAGE: AuditLogPage = { items: [], total: 0 }
+function newestFirst(a: AuditLog, b: AuditLog) {
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() || b.id - a.id
+}
 
-export function useAuditLogs(filters: AuditLogFilters, page: number) {
-    const [reloadKey, setReloadKey] = useState(0)
-    // Cada combinación de filtros/página/recarga es una "petición" con identidad propia.
-    const request = useMemo(() => ({ filters, page, reloadKey }), [filters, page, reloadKey])
-    const [result, setResult] = useState<{ request: typeof request; data?: AuditLogPage } | null>(null)
+export function filterAuditLogs(logs: AuditLog[], filters: AuditLogFilters) {
+    const from = filters.from ? new Date(`${filters.from}T00:00:00`).getTime() : null
+    const to = filters.to ? new Date(`${filters.to}T23:59:59.999`).getTime() : null
+    return logs.filter(log => {
+        const time = new Date(log.createdAt).getTime()
+        const user = filters.userId === 'system' ? log.userId === null : !filters.userId || log.userId === Number(filters.userId)
+        return user
+            && (!filters.entity || log.entity === filters.entity)
+            && (!filters.action || log.action === filters.action)
+            && (from === null || time >= from)
+            && (to === null || time <= to)
+    })
+}
 
-    useEffect(() => {
-        let active = true
-        auditLogService.getAll({ ...request.filters, page: request.page, limit: PAGE_SIZE })
-            .then(data => { if (active) setResult({ request, data }) })
-            .catch(() => { if (active) setResult({ request }) })
-        return () => { active = false }
-    }, [request])
+export function useAuditLogs() {
+    const [logs, setLogs] = useState<AuditLog[]>([])
+    const [loading, setLoading] = useState(true)
+    const [error, setError] = useState('')
 
-    const reload = useCallback(() => setReloadKey(key => key + 1), [])
-    const loading = result?.request !== request
-    const failed = !loading && !result?.data
+    const load = useCallback(() => auditLogService.getAll()
+        .then(data => {
+            setLogs([...data].sort(newestFirst))
+            setError('')
+        })
+        .catch(() => setError('No se pudo cargar el registro de auditoría.'))
+        .finally(() => setLoading(false)), [])
 
-    return {
-        items: result?.data?.items ?? EMPTY_PAGE.items,
-        total: result?.data?.total ?? EMPTY_PAGE.total,
-        loading,
-        error: failed ? 'Could not load the audit logs.' : '',
-        reload,
-    }
+    useEffect(() => { void load() }, [load])
+
+    const reload = useCallback(() => {
+        setLoading(true)
+        setError('')
+        return load()
+    }, [load])
+
+    return { logs, loading, error, reload }
 }
