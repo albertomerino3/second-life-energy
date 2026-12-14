@@ -3,8 +3,9 @@ import type { FormEvent } from 'react'
 import Button from '../../../components/ui/Button'
 import Dialog from '../../../components/ui/Dialog'
 import { Field, TextInput } from '../../../components/ui/FormField'
-import { getPendingInvitation, setPendingInvitation } from '../services/invitationDemo'
-import type { DemoInvitation } from '../services/invitationDemo'
+import { authService } from '../../auth/services/authService'
+import { getPendingInvitation, invitationErrorText, invitationRoleText, setPendingInvitation } from '../services/invitationAccess'
+import type { ValidInvitation } from '../services/invitationAccess'
 import InvitationCodeForm from './InvitationCodeForm'
 
 interface ActivateAccountDialogProps {
@@ -13,15 +14,17 @@ interface ActivateAccountDialogProps {
     onLogin: () => void
 }
 
-type Step = 'code' | 'password' | 'done'
+type Step = 'code' | 'password'
 
-interface PasswordErrors {
+interface AccountErrors {
+    name?: string
     password?: string
     confirm?: string
 }
 
-function validate(password: string, confirm: string): PasswordErrors {
-    const errors: PasswordErrors = {}
+function validate(name: string, password: string, confirm: string): AccountErrors {
+    const errors: AccountErrors = {}
+    if (!name.trim()) errors.name = 'Error: escribe tu nombre.'
     if (!password) errors.password = 'Error: crea una contraseña.'
     else if (password.length < 6) errors.password = 'Error: la contraseña debe tener al menos 6 caracteres.'
     if (!confirm) errors.confirm = 'Error: repite la contraseña.'
@@ -29,16 +32,25 @@ function validate(password: string, confirm: string): PasswordErrors {
     return errors
 }
 
+const FIELD_IDS: Record<keyof AccountErrors, string> = {
+    name: 'activar-nombre',
+    password: 'activar-contrasena',
+    confirm: 'activar-confirmar',
+}
+
 const linkClasses = 'flex min-h-11 items-center self-start text-left text-label font-semibold text-text-link underline underline-offset-4 hover:text-action-primary-hover'
 
 export default function ActivateAccountDialog({ open, onClose, onLogin }: ActivateAccountDialogProps) {
     const [wasOpen, setWasOpen] = useState(open)
     const [step, setStep] = useState<Step>('code')
-    const [invitation, setInvitation] = useState<DemoInvitation | null>(null)
+    const [invitation, setInvitation] = useState<ValidInvitation | null>(null)
+    const [name, setName] = useState('')
     const [password, setPassword] = useState('')
     const [confirm, setConfirm] = useState('')
     const [submitted, setSubmitted] = useState(false)
-    const errors: PasswordErrors = submitted ? validate(password, confirm) : {}
+    const [submitting, setSubmitting] = useState(false)
+    const [serverError, setServerError] = useState('')
+    const errors: AccountErrors = submitted ? validate(name, password, confirm) : {}
 
     if (open !== wasOpen) {
         setWasOpen(open)
@@ -46,14 +58,18 @@ export default function ActivateAccountDialog({ open, onClose, onLogin }: Activa
             const pending = getPendingInvitation()
             setInvitation(pending)
             setStep(pending ? 'password' : 'code')
+            setName('')
             setPassword('')
             setConfirm('')
             setSubmitted(false)
+            setServerError('')
         }
     }
 
     const close = () => {
         setPendingInvitation(null)
+        setPassword('')
+        setConfirm('')
         onClose()
     }
 
@@ -62,27 +78,36 @@ export default function ActivateAccountDialog({ open, onClose, onLogin }: Activa
         onLogin()
     }
 
-    const accept = (valid: DemoInvitation) => {
+    const accept = (valid: ValidInvitation) => {
         setInvitation(valid)
+        setServerError('')
         setStep('password')
     }
 
-    const submit = (event: FormEvent) => {
+    const submit = async (event: FormEvent) => {
         event.preventDefault()
-        const found = validate(password, confirm)
+        if (!invitation || submitting) return
+        const found = validate(name, password, confirm)
         setSubmitted(true)
-        if (found.password || found.confirm) {
-            document.getElementById(found.password ? 'activar-contrasena' : 'activar-confirmar')?.focus()
+        const first = (['name', 'password', 'confirm'] as const).find(key => found[key])
+        if (first) {
+            document.getElementById(FIELD_IDS[first])?.focus()
             return
         }
-        setPassword('')
-        setConfirm('')
-        setSubmitted(false)
-        setStep('done')
+        setSubmitting(true)
+        setServerError('')
+        try {
+            await authService.acceptInvitation({ code: invitation.code, name: name.trim(), password }, invitation.email)
+            close()
+        } catch (error) {
+            setServerError(invitationErrorText(error, 'Error: no se pudo activar la cuenta. Inténtalo de nuevo.'))
+        } finally {
+            setSubmitting(false)
+        }
     }
 
     return (
-        <Dialog title={step === 'done' ? 'Cuenta activada' : 'Activar cuenta'} open={open} onClose={close}>
+        <Dialog title="Activar cuenta" open={open} onClose={close}>
             {step === 'code' && (
                 <>
                     <p className="text-body-sm text-text-secondary">Escribe el código de invitación que te ha enviado tu docente o Administración.</p>
@@ -93,16 +118,15 @@ export default function ActivateAccountDialog({ open, onClose, onLogin }: Activa
 
             {step === 'password' && invitation && (
                 <>
-                    <p className="text-body-sm text-text-secondary">Tu invitación es válida. Solo tienes que crear una contraseña para activar la cuenta.</p>
+                    <p className="text-body-sm text-text-secondary">Tu invitación es válida. Escribe tu nombre y crea una contraseña para activar la cuenta.</p>
                     <section aria-labelledby="activar-invitacion" className="flex flex-col gap-1 rounded-md border border-border-default bg-bg-page p-4">
                         <h3 id="activar-invitacion" className="text-overline font-bold tracking-[2px] text-text-secondary uppercase">Tu invitación</h3>
                         <dl className="flex flex-col gap-1 text-body-sm">
                             {[
-                                ['Nombre', invitation.name],
                                 ['Correo', invitation.email],
-                                ['Rol asignado', invitation.roleLabel],
+                                ['Rol asignado', invitationRoleText(invitation.role)],
                                 ['Código', invitation.code],
-                                ['Caduca', `${invitation.expiresOn} · un solo uso`],
+                                ['Caduca', `${new Date(invitation.expiresAt).toLocaleDateString('es-ES')} · un solo uso`],
                             ].map(([label, value]) => (
                                 <div key={label} className="flex flex-wrap gap-1">
                                     <dt className="text-text-secondary">{label}:</dt>
@@ -112,9 +136,14 @@ export default function ActivateAccountDialog({ open, onClose, onLogin }: Activa
                         </dl>
                         <p className="text-caption text-text-secondary">Estos datos vienen en la invitación y no se pueden cambiar.</p>
                     </section>
-                    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+                    <form onSubmit={event => void submit(event)} noValidate className="flex flex-col gap-4">
+                        <Field id="activar-nombre" label="Nombre *" hint="Se mostrará en el foro. Usa solo el nombre de pila." error={errors.name}>
+                            <TextInput id="activar-nombre" autoComplete="given-name" value={name} autoFocus maxLength={150}
+                                onChange={event => setName(event.target.value)} required
+                                hasError={!!errors.name} describedBy="activar-nombre-message" />
+                        </Field>
                         <Field id="activar-contrasena" label="Contraseña *" hint="Mínimo 6 caracteres." error={errors.password}>
-                            <TextInput id="activar-contrasena" type="password" autoComplete="new-password" value={password} autoFocus
+                            <TextInput id="activar-contrasena" type="password" autoComplete="new-password" value={password}
                                 onChange={event => setPassword(event.target.value)} required minLength={6}
                                 hasError={!!errors.password} describedBy="activar-contrasena-message" />
                         </Field>
@@ -123,20 +152,10 @@ export default function ActivateAccountDialog({ open, onClose, onLogin }: Activa
                                 onChange={event => setConfirm(event.target.value)} required
                                 hasError={!!errors.confirm} describedBy="activar-confirmar-message" />
                         </Field>
-                        <Button type="submit" className="w-full">Activar cuenta</Button>
+                        {serverError && <p role="alert" className="text-caption text-state-error">⚠ {serverError}</p>}
+                        <Button type="submit" disabled={submitting} className="w-full">{submitting ? 'Activando cuenta…' : 'Activar cuenta'}</Button>
                     </form>
                     <button type="button" onClick={goToLogin} className={linkClasses}>¿Ya tienes cuenta? Iniciar sesión</button>
-                </>
-            )}
-
-            {step === 'done' && invitation && (
-                <>
-                    <p role="status" className="flex items-center gap-3 rounded-md border-l-4 border-state-success bg-state-success-surface px-4 py-3.5 text-body-sm text-state-success">
-                        <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full bg-state-success text-caption text-text-inverse">✓</span>
-                        <span className="flex-1">Cuenta activada. Simulación: no se ha creado ninguna cuenta real.</span>
-                    </p>
-                    <p className="text-body-sm text-text-secondary">Hola, {invitation.name}. Ya puedes iniciar sesión con {invitation.email}.</p>
-                    <Button onClick={goToLogin} autoFocus className="w-full">Iniciar sesión</Button>
                 </>
             )}
         </Dialog>

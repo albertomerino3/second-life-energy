@@ -11,7 +11,6 @@ http:
     data: |-
       {
         "categoryId": 3,
-        "authorId": 4,
         "title": "¿Cómo uso el sensor HC-SR04?",
         "content": "No consigo leer la distancia con Arduino."
       }

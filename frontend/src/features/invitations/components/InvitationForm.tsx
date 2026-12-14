@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import Button from '../../../components/ui/Button'
+import { invitationErrorText } from '../services/invitationService'
 import type { Invitation, InvitationPayload } from '../types/invitation'
 import InvitationFormFields from './InvitationFormFields'
 import type { InvitationFormValues } from './InvitationFormFields'
@@ -14,7 +15,8 @@ interface InvitationFormProps {
 }
 
 function InvitationForm({ invitation, onSave, onCancel, onSavingChange }: InvitationFormProps) {
-    const { roles, loading, error: rolesError, reload } = useRoles()
+    const { roles: allRoles, loading, error: rolesError, reload } = useRoles()
+    const roles = allRoles.filter(role => role.name !== 'guest')
     const [values, setValues] = useState<InvitationFormValues>(() => ({
         email: invitation?.email ?? '',
         roleId: invitation ? String(invitation.roleId) : '',
@@ -44,8 +46,8 @@ function InvitationForm({ invitation, onSave, onCancel, onSavingChange }: Invita
         setError(null)
         try {
             await onSave(payload)
-        } catch {
-            setError('No se pudo guardar la invitación. Revisa los datos e inténtalo de nuevo.')
+        } catch (saveError) {
+            setError(invitationErrorText(saveError, 'No se pudo guardar la invitación. Revisa los datos e inténtalo de nuevo.'))
         } finally {
             submitting.current = false
             setSaving(false)

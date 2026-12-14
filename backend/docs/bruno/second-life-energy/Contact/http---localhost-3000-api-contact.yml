@@ -1,0 +1,39 @@
+info:
+  name: http://localhost:3000/api/contact
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:3000/api/contact
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Lucía Martín",
+        "email": "lucia@centro.es",
+        "reason": "Donar componentes",
+        "message": "Tenemos fuentes de alimentación antiguas para reutilizar.",
+        "privacyAccepted": true
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status code is 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+        test("Returns a simulated reference", function () {
+          expect(res.body.simulated).to.equal(true);
+          expect(res.body.reference).to.match(/^MSG-/);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

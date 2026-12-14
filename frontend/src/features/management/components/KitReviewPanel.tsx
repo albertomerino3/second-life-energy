@@ -13,15 +13,17 @@ interface KitReviewPanelProps {
     error: string
     focusOnMount: boolean
     onDecision: (decision: ReviewDecision, comments: string | null) => void
+    onSubmit?: () => void
 }
 
 const RETURN_ERROR = 'Error: escribe las observaciones antes de devolver el kit.'
 
-export default function KitReviewPanel({ kit, reviews, canReview, saving, error, focusOnMount, onDecision }: KitReviewPanelProps) {
+export default function KitReviewPanel({ kit, reviews, canReview, saving, error, focusOnMount, onDecision, onSubmit }: KitReviewPanelProps) {
     const [comments, setComments] = useState('')
     const [commentsError, setCommentsError] = useState('')
     const headingRef = useRef<HTMLHeadingElement>(null)
     const reviewing = canReview && kit.status === 'in_review'
+    const submittable = !!onSubmit && (kit.status === 'draft' || kit.status === 'returned')
     const author = kit.createdBy?.name ?? 'Autoría sin datos'
     const components = (kit.components ?? []).map(item => `${item.KitComponent?.quantity ?? 1} × ${item.name}`).join(', ')
     const history = [...reviews].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
@@ -68,6 +70,14 @@ export default function KitReviewPanel({ kit, reviews, canReview, saving, error,
                     <div className="flex flex-col gap-3 sm:flex-row">
                         <Button variant="secondary" disabled={saving} onClick={returnKit}>Devolver con observaciones</Button>
                         <Button disabled={saving} onClick={() => onDecision('approved', comments.trim() || null)}>Aprobar y publicar</Button>
+                    </div>
+                </>
+            )}
+            {submittable && (
+                <>
+                    {error && <p role="alert" className="text-body-sm text-state-error">⚠ {error}</p>}
+                    <div className="flex flex-col gap-3 sm:flex-row">
+                        <Button disabled={saving} onClick={onSubmit}>Enviar a revisión</Button>
                     </div>
                 </>
             )}

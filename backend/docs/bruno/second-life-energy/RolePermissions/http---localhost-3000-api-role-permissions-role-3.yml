@@ -1,11 +1,11 @@
 info:
-  name: "http://localhost:3000/api/audit-logs/{{auditLogId}}_1"
+  name: "http://localhost:3000/api/role-permissions/role/3"
   type: http
-  seq: 5
+  seq: 2
 
 http:
-  method: DELETE
-  url: "http://localhost:3000/api/audit-logs/{{auditLogId}}"
+  method: GET
+  url: "http://localhost:3000/api/role-permissions/role/3"
   auth:
     type: bearer
     token: "{{token}}"
@@ -14,8 +14,8 @@ runtime:
   scripts:
     - type: tests
       code: |-
-        test("Status code is 204", function () {
-          expect(res.status).to.equal(204);
+        test("Status code is 200", function () {
+          expect(res.status).to.equal(200);
         });
 
 settings:

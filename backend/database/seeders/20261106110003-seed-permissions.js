@@ -1,8 +1,7 @@
 'use strict';
 
-// Un permiso por cada authorize("entidad:acción") que usan las rutas (mismo patrón que "bicycles:read" en bicycle-shop).
 const CRUD = ["read", "create", "update", "delete"];
-const LINK = ["read", "create", "delete"]; // tablas intermedias sin update
+const LINK = ["read", "create", "delete"];
 
 const ENTITY_ACTIONS = {
   "users": CRUD,
@@ -31,6 +30,7 @@ const ENTITY_ACTIONS = {
   "simulation-resources": LINK,
   "article-reviews": CRUD,
   "audit-logs": CRUD,
+  "contact": ["send"],
 };
 
 module.exports = {

@@ -16,6 +16,7 @@ import type { ResourceErrors, ResourceForm, ResourceItem } from '../services/res
 interface KitOption {
     id: number
     name: string
+    createdById: number
 }
 
 interface Editing {
@@ -48,7 +49,7 @@ export default function MyResourcesPage() {
         articleResourceService.getAll().catch(() => [] as ArticleResource[]),
     ]).then(([all, kitList, linkList]) => {
         setResources(all)
-        setKits(kitList.map(kit => ({ id: kit.id, name: kit.name })))
+        setKits(kitList.map(kit => ({ id: kit.id, name: kit.name, createdById: kit.createdById })))
         setLinks(linkList)
         setState('ready')
     }), [])
@@ -69,10 +70,21 @@ export default function MyResourcesPage() {
     const mine = resources.filter(resource => isAdmin || resource.authorId === session.userId)
     const drafts = mine.filter(resource => resource.status === 'draft').length
     const published = mine.length - drafts
-    const topics = [...new Set(resources.map(resource => resource.topic))].sort((a, b) => a.localeCompare(b, 'es'))
+    const topics = [...new Set(resources.flatMap(resource => resource.topic ? [resource.topic] : []))].sort((a, b) => a.localeCompare(b, 'es'))
+    const ownKits = kits.filter(kit => isAdmin || kit.createdById === session.userId)
 
     function kitFor(resourceId: number) {
-        return links.find(link => link.resourceId === resourceId && kits.some(kit => kit.id === link.articleId))?.articleId
+        return links.find(link => link.resourceId === resourceId && ownKits.some(kit => kit.id === link.articleId))?.articleId
+    }
+
+    function summary(resource: ResourceItem) {
+        const author = resource.author?.name ?? (resource.authorId === session?.userId ? authorName : `#${resource.authorId}`)
+        return [
+            resource.type && RESOURCE_TYPE_LABELS[resource.type],
+            resource.difficulty && RESOURCE_DIFFICULTY_LABELS[resource.difficulty],
+            resource.topic,
+            `Autoría: ${author}`,
+        ].filter(Boolean).join(' · ')
     }
 
     function announce(text: string) {
@@ -184,9 +196,7 @@ export default function MyResourcesPage() {
                             <li key={resource.id} className="flex flex-col items-start gap-4 border-t border-border-default px-6 py-4 first:border-t-0 lg:flex-row lg:items-center">
                                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                                     <h2 className="text-label font-semibold text-text-primary">{resource.title}</h2>
-                                    <p className="text-body-sm text-text-secondary">
-                                        {RESOURCE_TYPE_LABELS[resource.type]} · {RESOURCE_DIFFICULTY_LABELS[resource.difficulty]} · {resource.topic} · Autoría: {resource.author?.name ?? (resource.authorId === session.userId ? authorName : `#${resource.authorId}`)}
-                                    </p>
+                                    <p className="text-body-sm text-text-secondary">{summary(resource)}</p>
                                 </div>
                                 {isDraft ? <Badge variant="borrador" /> : <Badge variant="disponible">Publicado</Badge>}
                                 <div className="flex gap-2">
@@ -210,7 +220,7 @@ export default function MyResourcesPage() {
                     initialForm={editingResource ? toForm(editingResource, kitFor(editingResource.id)) : emptyForm()}
                     initialErrors={editing.errors}
                     authorName={editingResource?.author?.name ?? authorName}
-                    kits={kits}
+                    kits={ownKits}
                     topics={topics}
                     saving={saving}
                     error={editorError}

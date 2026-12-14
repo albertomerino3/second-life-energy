@@ -10,7 +10,8 @@ http:
     type: json
     data: |-
       {
-        "usedAt": "2026-11-06T12:00:00.000Z"
+        "roleId": 3,
+        "email": "{{inviteEmail}}"
       }
   auth:
     type: bearer
@@ -22,6 +23,11 @@ runtime:
       code: |-
         test("Status code is 200", function () {
           expect(res.status).to.equal(200);
+        });
+
+        test("Updates the role and hides the hash", function () {
+          expect(res.body.roleId).to.equal(3);
+          expect(res.body.tokenHash).to.equal(undefined);
         });
 
 settings:

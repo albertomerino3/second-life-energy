@@ -1,5 +1,8 @@
 import { Request, Response, NextFunction } from "express";
 import { ArticleService } from "./article.service.js";
+import { RbacService } from "../rbac/rbac.service.js";
+
+const STUDENT_STATUSES = ["draft", "in_review"];
 
 export class ArticleController {
     static async getAll(req: Request, res: Response, next: NextFunction) {
@@ -39,11 +42,16 @@ export class ArticleController {
     static async create(req: Request, res: Response, next: NextFunction) {
         try {
             const { categoryId, name, description, type, specifications, stock, status } = req.body;
-            // El autor es el usuario autenticado (lo deja bearerAuth en res.locals), no lo que mande el cliente.
             const createdById = res.locals.authUser.user.id;
             if (!categoryId || !name || !description || !type) {
                 res.status(400).json({
                     message: "categoryId, name, description and type are required",
+                });
+                return;
+            }
+            if (status && status !== "draft" && await ArticleService.isStudent(createdById)) {
+                res.status(403).json({
+                    message: "Students can only create articles as draft",
                 });
                 return;
             }
@@ -73,9 +81,25 @@ export class ArticleController {
                 });
                 return;
             }
+            const userId = res.locals.authUser.user.id;
+            if (article.createdById !== userId && !(await RbacService.isAdmin(userId))) {
+                res.status(403).json({
+                    message: "You can only edit your own articles",
+                });
+                return;
+            }
+            const { createdById, ...data } = req.body;
+            const changesStatus = data.status !== undefined && data.status !== article.status;
+            if (changesStatus && !STUDENT_STATUSES.includes(data.status) && await ArticleService.isStudent(userId)) {
+                res.status(403).json({
+                    message: "Students can only send their articles to review or back to draft",
+                });
+                return;
+            }
             const updatedArticle = await ArticleService.update(
                 article,
-                req.body
+                data,
+                userId
             );
             res.json(updatedArticle);
         } catch (error) {

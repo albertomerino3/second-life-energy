@@ -19,11 +19,11 @@ export class Resource extends Model<
     declare id: CreationOptional<number>;
     declare authorId: number;
     declare title: string;
-    declare description: string;
-    declare type: string;
-    declare topic: string;
-    declare difficulty: string;
-    declare url: string;
+    declare description: string | null;
+    declare type: string | null;
+    declare topic: string | null;
+    declare difficulty: string | null;
+    declare url: string | null;
     declare status: CreationOptional<string>;
     declare publishedAt: CreationOptional<Date | null>;
     declare createdAt: CreationOptional<Date>;
@@ -47,27 +47,27 @@ Resource.init(
         },
         description: {
             type: DataTypes.TEXT,
-            allowNull: false,
+            allowNull: true,
             validate: { notEmpty: true },
         },
         type: {
             type: DataTypes.STRING(20),
-            allowNull: false,
+            allowNull: true,
             validate: { isIn: [[...RESOURCE_TYPES]] },
         },
         topic: {
             type: DataTypes.STRING(100),
-            allowNull: false,
+            allowNull: true,
             validate: { notEmpty: true },
         },
         difficulty: {
             type: DataTypes.STRING(20),
-            allowNull: false,
+            allowNull: true,
             validate: { isIn: [[...RESOURCE_DIFFICULTIES]] },
         },
         url: {
             type: DataTypes.STRING(500),
-            allowNull: false,
+            allowNull: true,
         },
         status: {
             type: DataTypes.STRING(20),

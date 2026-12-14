@@ -96,7 +96,6 @@ export default function NewQuestionPage() {
         try {
             const created = await forumService.createQuestion({
                 categoryId: Number(values.categoryId),
-                authorId: session.userId,
                 title: values.title.trim(),
                 content: values.content.trim(),
                 status: 'open',

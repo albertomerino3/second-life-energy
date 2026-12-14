@@ -8,14 +8,16 @@ It contains:
 * Frontend:
     - Built with React + TypeScript + Vite + Tailwind CSS v4.
     - Connects to the backend via REST API, using JWT Bearer authentication.
-    - Public area (planned, not implemented yet): catalog of recovered kits and components, simulated request (no payments), educational resources, Q&A forum (public reading) and electronics simulators.
-    - Restricted management area for invited users, after login: articles, article categories, resources, invitations, users, roles, simulations and audit logs.
+    - Public area, responsive and accessible, built from the Figma prototype: home, catalog of recovered kits and components with their detail pages, "My request" (simulated, no payments), library of educational resources, Q&A forum (public reading), simulators, invitation access and contact.
+    - Restricted management area for invited users, after login: own resources (teachers), kit review (teachers and authorized students), users and invitations, and a global management area for the administration (articles, categories, resources, simulations, users, invitations, roles and audit logs).
+    - Shared UI components (buttons, badges, form fields, cards, dialogs…) shown together in the test page `/componentes`.
 * Backend:
     - Built with Node.js + Express + TypeScript + Sequelize + PostgreSQL.
     - It provides REST API endpoints for the frontend, one module per entity (model, service, controller and routes).
     - JWT authentication, with permissions checked on the server.
     - Middleware for Role-Based Access Control (RBAC) to manage user permissions.
     - End-points documented and tested with BRUNO (`backend/docs/bruno/second-life-energy/`, OpenCollection YAML format). Run `Auth > login` first: it saves the token used by the other requests.
+    - Docker Compose deployment (frontend with Caddy and automatic HTTPS, backend, PostgreSQL and a daily backup) and a GitHub Actions pipeline.
     - 26 tables.
     - Sequelize migrations and seeders for database initialization. Demo users use the password `Demo1234!`.
     - Sequelize models for each table with relationships.
@@ -83,6 +85,62 @@ npm run dev
 You can now access the frontend at http://localhost:5173 and the backend at http://localhost:3000/api, for example http://localhost:3000/api/articles.
 
 Enjoy!
+
+## Deployment with Docker (IsardVDI)
+
+The production environment runs with Docker Compose (`compose.yaml`), following the IsardVDI deployment guide:
+
+* `frontend`: the React build served by [Caddy](https://caddyserver.com/). Caddy also forwards `/api` and `/images` to the backend and gets the SSL certificate automatically.
+* `backend`: the Express API (`backend/Dockerfile`), configured with the root `.env` file.
+* `db`: PostgreSQL 17, with its data in the `postgres_data` volume.
+* `backup`: makes a `pg_dump` of the database every 24 hours in the `backups/` folder and keeps the last `BACKUP_KEEP_DAYS` days.
+
+On the IsardVDI machine, with Docker and Docker Compose installed, clone the project and create the `.env` file from the example:
+
+```
+git clone https://github.com/albertomerino3/second-life-energy.git
+cd second-life-energy
+cp .env.example .env
+```
+
+Edit `.env`:
+* Generate a secure value for `JWT_SECRET` and `DB_PASSWORD` with `openssl rand -hex 32`. The `.env` file is ignored by Git and by Docker, so the secrets never go to the repository.
+* `SITE_ADDRESS=:80` serves the web only over HTTP (local tests or access by IP). To get HTTPS, point a domain to the machine (for example a free one from a dynamic DNS service) and set `SITE_ADDRESS=your-domain.dyndns.org`: Caddy requests the certificate and serves the web on port 443.
+
+From the root of the project run the following (use `sudo` if you don't have enough permissions):
+
+```
+docker compose build
+docker compose up -d --wait db
+docker compose run --rm backend npm run db:migrate
+docker compose run --rm backend npm run db:seed
+docker compose up -d
+```
+
+The web is now available at `http://<machine-ip>` (or `https://your-domain.dyndns.org`) and the API at `/api`, for example `/api/articles`.
+
+Useful commands:
+
+```
+docker compose ps
+docker compose logs -f backend
+docker compose down
+```
+
+To restore a backup:
+
+```
+docker compose exec -T db pg_restore -U <DB_USER> -d <DB_NAME> --clean < backups/<file>.dump
+```
+
+To update the deployment after new changes, run `git pull`, `docker compose build`, `docker compose run --rm backend npm run db:migrate` and `docker compose up -d`.
+
+## Continuous Integration
+
+`.github/workflows/ci.yml` runs on every push and pull request to `develop`, `staging` and `main`:
+
+* Backend: installs the dependencies, checks the types, runs the migrations and seeders on a clean PostgreSQL database and builds the API.
+* Frontend: installs the dependencies, runs the linter (oxlint) and builds the application.
 
 ## ER Diagram
 
@@ -342,7 +400,7 @@ erDiagram
 ```
 
 ## RBAC Permissions Matrix
-Roles as defined in `database/seeders/…-seed-roles.js`: ADMIN (Administración), TEACHER (Docente), STUDENT (Alumnado) and GUEST (Visitante).
+Roles as defined in `database/seeders/…-seed-roles.js`: `admin` (Administración), `teacher` (Docente), `student` (Alumnado) and `guest` (Visitante). They appear in uppercase in the tables. A logged-in user also keeps the `guest` permissions, so the public pages work with or without a token.
 
 These permissions are loaded by `…-seed-permissions.js` and assigned in `…-seed-role-permissions.js`. The conditions in the footnotes (own records, authorized students, delegated permissions) cannot be expressed with a permission alone, so they must be checked in the service.
 
@@ -386,9 +444,9 @@ HU-03: Browse catalog and detail pages.
 
 ² Not stated in HU-03; categories are a shared catalogue, so only the administrator maintains them.
 
-³ Only authorized students; their articles are created as drafts that must be reviewed before publication (HU-11).
+³ Only authorized students; their articles are created as drafts that must be reviewed before publication (HU-11). Students can only change the status to `draft` or `in_review` (send to review), never to `published`. The author is taken from the token.
 
-⁴ Only their own articles.
+⁴ Only their own articles; the administrator can edit all of them. Every status change is written to the audit log.
 
 ⁵ Out-of-stock articles must stay visible (HU-03), so changing the `status` is preferred over deleting; deleting should be the exception.
 
@@ -458,7 +516,7 @@ HU-06: Access, profiles and invitations.
 | invitations:update      | ✅    | ❌      | ❌      | ❌    |
 | invitations:delete      | ✅    | ❌      | ❌      | ❌    |
 
-¹ There is no public registration of internal profiles (HU-06): accounts are created when an invitation is accepted. Login (`POST /api/auth/login`) is public and needs no permission.
+¹ There is no public registration of internal profiles (HU-06): accounts are created when an invitation is accepted. `GET /api/auth/invitations/:code` checks a code and `POST /api/auth/accept-invitation` creates the account with the role of the invitation. Login (`POST /api/auth/login`) and the profile of the logged-in user (`GET /api/auth/me`) need no permission. `POST /api/auth/register` only exists for the course exam: it creates a user without a role, who only has the `guest` permissions.
 
 ² HU-06 controls access with invitations and active accounts, so deactivating a user (`isActive`) is preferred over deleting it.
 
@@ -466,7 +524,7 @@ HU-06: Access, profiles and invitations.
 
 ⁴ Only the administration invites teachers (HU-06).
 
-⁵ Delegated permission: only teachers with it can invite, and only students. The role of the invitation is set by who invites, the invited person does not choose it. Invitations expire and can only be used once (`expiresAt`, `usedAt`).
+⁵ Delegated permission: the administration gives `invitations:create` to the teacher role (role-permissions), and teachers can only invite students. The role of the invitation is set by who invites, the invited person does not choose it. Invitations expire after 7 days (set by the server) and can only be used once (`expiresAt`, `usedAt`). The code (`SLE-XXXXXXXX`) is shown only once to whoever invites, because no email is sent; the database only keeps its hash. Demo codes from the seeders: `SLE-00000003` (pending, student) and `SLE-00000004` (expired).
 
 ### Épica 5 (Celeste)
 HU-07: Browse educational resources.
@@ -493,7 +551,7 @@ HU-08: Manage own resources.
 | resource-tags:create | ✅    | ✅³     | ❌      | ❌    |
 | resource-tags:delete | ✅    | ✅³     | ❌      | ❌    |
 
-¹ Invited teachers create their resources as drafts and publish them; drafts and published resources have different validations (HU-08). No real files are stored: the resource only keeps its URL.
+¹ Invited teachers create their resources as drafts and publish them; drafts and published resources have different validations (HU-08): a draft only needs a title, and to publish it needs the description, type, topic, difficulty and a URL that starts with `https://`. No real files are stored: the resource only keeps its URL.
 
 ² The administration can manage every resource without altering its authorship (`authorId`).
 
@@ -525,11 +583,11 @@ HU-09: Take part in a controlled forum.
 
 ¹ Public reading without an account (HU-09); hidden messages are not shown. User content is displayed as text, never as HTML.
 
-² Only their own questions and answers. The author of a question marks the accepted answer as the solution.
+² Only their own questions and answers (the author is taken from the token; the administrator can edit any of them). The author of a question marks the accepted answer as the solution.
 
 ³ Moderation hides messages instead of deleting them; deleting should be the exception.
 
-⁴ Delegated permission (`forum:moderate`). Hiding or restoring a message requires a reason and keeps the original authorship.
+⁴ Delegated permission: the administration gives `moderations:read` and `moderations:create` to the teacher role (role-permissions). Hiding or restoring a message requires a reason and keeps the original authorship; the moderator is taken from the token.
 
 ⁵ The moderation history should not be changed; only the administrator corrects mistakes.
 
@@ -571,13 +629,13 @@ HU-11: Administration and publication of kits.
 | audit-logs:update       | ❌⁵   | ❌      | ❌      | ❌    |
 | audit-logs:delete       | ❌⁵   | ❌      | ❌      | ❌    |
 
-¹ Teachers review the kits sent to review by authorized students: they approve them or return them with observations (HU-11).
+¹ Teachers review the kits sent to review by authorized students: they approve them or return them with observations (HU-11). Only kits in `in_review` can be reviewed; approving publishes the kit and returning it (comments required) sets it to `returned`, in the same transaction. The reviewer is taken from the token.
 
 ² Only authorized students, and only the reviews of their own drafts, so they can read the observations.
 
-³ Only their own reviews.
+³ Only their own reviews, and only their comments (the decision cannot be changed once the kit has been published or returned).
 
-⁴ Entries are written by the system when permissions or publications change (HU-11), not through the CRUD.
+⁴ Entries are written by the system when permissions or publications change (HU-11), not through the CRUD: article status changes, role permissions and user roles (also when an invitation is accepted). The API only exposes `GET /api/audit-logs`.
 
 ⁵ The audit log must not be altered.
 
@@ -605,6 +663,9 @@ This permission does not belong to a CRUD entity: the contact form does not stor
 * [Express](https://expressjs.com/) - Routing, middleware and backend APIs.
 * [Sequelize v6](https://sequelize.org/docs/v6/) - Promise-based Node.js ORM for models and database queries.
 * [npm ci](https://docs.npmjs.com/cli/v11/commands/npm-ci/) - Installing dependencies from a lockfile.
+* [Docker](https://docs.docker.com/) and [Docker Compose](https://docs.docker.com/compose/) - Containers for the production deployment.
+* [Caddy](https://caddyserver.com/docs/) - Web server and reverse proxy with automatic HTTPS.
+* [GitHub Actions](https://docs.github.com/actions) - Continuous integration.
 
 ## Acknowledgments
 

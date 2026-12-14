@@ -51,12 +51,12 @@ export default function KitReviewPage() {
 
     const refresh = useCallback(() => Promise.all([
         kitReviewService.getKits(),
-        isStudent ? Promise.resolve([] as KitReview[]) : kitReviewService.getReviews(),
+        kitReviewService.getReviews(),
     ]).then(([kitList, reviewList]) => {
         setKits(kitList)
         setReviews(reviewList)
         setState('ready')
-    }), [isStudent])
+    }), [])
 
     const load = useCallback(() => {
         setState('loading')
@@ -84,25 +84,34 @@ export default function KitReviewPage() {
         setFocusPanel(true)
     }
 
-    async function decide(kit: KitProposal, decision: ReviewDecision, comments: string | null) {
-        if (!session?.userId) {
-            setError('No se ha podido identificar a la persona revisora. Vuelve a iniciar sesión.')
-            return
-        }
+    async function run(kit: KitProposal, action: () => Promise<unknown>, success: string, failure: string) {
         setSaving(true)
         setError('')
         setFocusPanel(false)
         try {
-            await kitReviewService.review(kit, session.userId, decision, comments)
-            setMessage(decision === 'approved' ? `«${kit.name}» se ha aprobado y publicado.` : `«${kit.name}» se ha devuelto con observaciones.`)
+            await action()
+            setMessage(success)
             setSelectedId(kit.id)
             await refresh()
             window.setTimeout(() => messageRef.current?.focus())
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'No se pudo guardar la revisión.')
+            setError(cause instanceof Error ? cause.message : failure)
         } finally {
             setSaving(false)
         }
+    }
+
+    function decide(kit: KitProposal, decision: ReviewDecision, comments: string | null) {
+        return run(
+            kit,
+            () => kitReviewService.review(kit, decision, comments),
+            decision === 'approved' ? `«${kit.name}» se ha aprobado y publicado.` : `«${kit.name}» se ha devuelto con observaciones.`,
+            'No se pudo guardar la revisión.',
+        )
+    }
+
+    function submit(kit: KitProposal) {
+        return run(kit, () => kitReviewService.sendToReview(kit), `«${kit.name}» se ha enviado a revisión.`, 'No se pudo enviar el kit a revisión.')
     }
 
     return (
@@ -163,6 +172,7 @@ export default function KitReviewPage() {
                     error={error}
                     focusOnMount={focusPanel}
                     onDecision={(decision, comments) => void decide(selected, decision, comments)}
+                    onSubmit={isStudent ? () => void submit(selected) : undefined}
                 />
             )}
 

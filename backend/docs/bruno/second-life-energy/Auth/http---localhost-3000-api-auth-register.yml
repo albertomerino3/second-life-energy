@@ -5,20 +5,21 @@ info:
 
 http:
   method: POST
-  url: http://localhost:3000/api/auth/login
+  url: http://localhost:3000/api/auth/register
   auth:
     type: basic
-    username: admin@second-life-energy.test
+    username: "{{registerEmail}}"
     password: Demo1234!
 
 runtime:
   scripts:
-    - type: after-response
-      code: bru.setVar("token", res.body.token);
+    - type: before-request
+      code: |-
+        bru.setVar("registerEmail", `nuevo.${Date.now()}@second-life-energy.test`);
     - type: tests
       code: |-
-        test("Status code is 200", function () {
-          expect(res.status).to.equal(200);
+        test("Status code is 201", function () {
+          expect(res.status).to.equal(201);
         });
 
         test("Returns a token", function () {

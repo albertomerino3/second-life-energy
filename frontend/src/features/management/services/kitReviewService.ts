@@ -14,6 +14,8 @@ export interface KitReview extends ArticleReview {
 
 const STATUS_ORDER: Record<ArticleStatus, number> = { in_review: 0, returned: 1, draft: 2, published: 3 }
 
+const json = { 'Content-Type': 'application/json' }
+
 export const kitReviewService = {
     async getKits() {
         const kits = await apiFetch<Article[]>('/articles?type=kit', { method: 'GET' })
@@ -24,14 +26,15 @@ export const kitReviewService = {
 
     getReviews: () => articleReviewService.getAll() as Promise<KitReview[]>,
 
-    async review(kit: KitProposal, reviewerId: number, decision: ReviewDecision, comments: string | null) {
-        await articleReviewService.create({ articleId: kit.id, reviewerId, decision, comments })
-        const status: ArticleStatus = decision === 'approved' ? 'published' : 'returned'
-        if (kit.status === status) return
-        await apiFetch<Article>(`/articles/${kit.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status }),
-        })
-    },
+    review: (kit: KitProposal, decision: ReviewDecision, comments: string | null) => apiFetch<KitReview>('/article-reviews', {
+        headers: json,
+        method: 'POST',
+        body: JSON.stringify({ articleId: kit.id, decision, comments }),
+    }),
+
+    sendToReview: (kit: KitProposal) => apiFetch<Article>(`/articles/${kit.id}`, {
+        headers: json,
+        method: 'PUT',
+        body: JSON.stringify({ status: 'in_review' }),
+    }),
 }

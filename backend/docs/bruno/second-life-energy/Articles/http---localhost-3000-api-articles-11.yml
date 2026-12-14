@@ -1,25 +1,16 @@
 info:
-  name: "http://localhost:3000/api/audit-logs/{{auditLogId}}"
+  name: "http://localhost:3000/api/articles/11"
   type: http
-  seq: 4
+  seq: 6
 
 http:
   method: PUT
-  url: "http://localhost:3000/api/audit-logs/{{auditLogId}}"
+  url: "http://localhost:3000/api/articles/11"
   body:
     type: json
     data: |-
       {
-        "userId": 1,
-        "entity": "Article",
-        "entityId": 1,
-        "action": "update",
-        "previousValues": {
-          "stock": 10
-        },
-        "newValues": {
-          "stock": 25
-        }
+        "status": "in_review"
       }
   auth:
     type: bearer

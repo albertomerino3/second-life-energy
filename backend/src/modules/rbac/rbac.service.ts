@@ -4,7 +4,6 @@ import { Role } from "../roles/role.model.js";
 
 export class RbacService {
 
-  // Códigos de permiso (p. ej. "articles:read") de todos los roles del usuario: User -> UserRole -> Role -> RolePermission -> Permission.
   static async getUserPermissions(userId: number): Promise<string[]> {
     const permissions = await Permission.findAll({
       attributes: ["code"],
@@ -40,5 +39,25 @@ export class RbacService {
       }],
     });
     return permissions.map(permission => permission.code);
+  }
+
+  static async getUserRoleNames(userId: number): Promise<string[]> {
+    const roles = await Role.findAll({
+      attributes: ["name"],
+      include: [{
+        model: User,
+        as: "users",
+        attributes: [],
+        through: { attributes: [] },
+        where: { id: userId },
+        required: true,
+      }],
+    });
+    return roles.map(role => role.name);
+  }
+
+  static async isAdmin(userId: number): Promise<boolean> {
+    const roles = await RbacService.getUserRoleNames(userId);
+    return roles.includes("admin");
   }
 }

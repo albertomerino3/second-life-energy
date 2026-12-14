@@ -1,8 +1,8 @@
 import { useLayout } from '../../../components/layout/layoutContext'
 import fotoKit from '../../../assets/foto-kit.png'
 import InvitationCodeForm from '../components/InvitationCodeForm'
-import { setPendingInvitation } from '../services/invitationDemo'
-import type { DemoInvitation } from '../services/invitationDemo'
+import { setPendingInvitation } from '../services/invitationAccess'
+import type { ValidInvitation } from '../services/invitationAccess'
 
 const rules = [
     'Tu rol viene asignado en la invitación: no lo eliges tú.',
@@ -14,7 +14,7 @@ const rules = [
 export default function AccessPage() {
     const { openLogin, openActivate } = useLayout()
 
-    const activate = (invitation: DemoInvitation) => {
+    const activate = (invitation: ValidInvitation) => {
         setPendingInvitation(invitation)
         openActivate()
     }

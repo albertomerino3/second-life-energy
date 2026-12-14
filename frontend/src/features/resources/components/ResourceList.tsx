@@ -15,8 +15,12 @@ export default function ResourceList({ resources, onEdit, onDelete }: {
             <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <h3 className="text-label font-semibold text-text-primary [overflow-wrap:anywhere]">{resource.title}</h3>
                 <p className="text-body-sm text-text-secondary [overflow-wrap:anywhere]">
-                    {RESOURCE_TYPE_LABELS[resource.type] ?? resource.type} · {RESOURCE_DIFFICULTY_LABELS[resource.difficulty] ?? resource.difficulty} · {resource.topic}
-                    {resource.publishedAt && ` · Publicado el ${new Date(resource.publishedAt).toLocaleDateString('es-ES')}`}
+                    {[
+                        resource.type && (RESOURCE_TYPE_LABELS[resource.type] ?? resource.type),
+                        resource.difficulty && (RESOURCE_DIFFICULTY_LABELS[resource.difficulty] ?? resource.difficulty),
+                        resource.topic,
+                        resource.publishedAt && `Publicado el ${new Date(resource.publishedAt).toLocaleDateString('es-ES')}`,
+                    ].filter(Boolean).join(' · ') || 'Borrador sin completar'}
                 </p>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

@@ -44,7 +44,7 @@ export class UserRoleController {
                 userId,
                 roleId,
                 assignedAt,
-            });
+            }, res.locals.authUser.user.id);
             res.status(201).json(userRole);
         } catch (error) {
             next(error);
@@ -64,7 +64,8 @@ export class UserRoleController {
             }
             const updatedUserRole = await UserRoleService.update(
                 userRole,
-                req.body
+                req.body,
+                res.locals.authUser.user.id
             );
             res.json(updatedUserRole);
         } catch (error) {
@@ -83,7 +84,7 @@ export class UserRoleController {
                 });
                 return;
             }
-            await UserRoleService.delete(userRole);
+            await UserRoleService.delete(userRole, res.locals.authUser.user.id);
             res.status(204).send();
         } catch (error) {
             next(error);

@@ -11,7 +11,7 @@ http:
     data: |-
       {
         "roleId": 2,
-        "email": "pepe@gmail.com"
+        "email": "{{inviteEmail}}"
       }
   auth:
     type: bearer
@@ -19,13 +19,23 @@ http:
 
 runtime:
   scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("inviteEmail", `invitado.${Date.now()}@second-life-energy.test`);
     - type: after-response
       code: |-
         bru.setVar("invitationId", res.body.id);
+        bru.setVar("invitationCode", res.body.code);
     - type: tests
       code: |-
         test("Status code is 201", function () {
           expect(res.status).to.equal(201);
+        });
+
+        test("Returns the invitation code once and never the hash", function () {
+          expect(res.body.code).to.match(/^SLE-[0-9A-F]{8}$/);
+          expect(res.body.tokenHash).to.equal(undefined);
+          expect(res.body.usedAt).to.equal(null);
         });
 
 settings:

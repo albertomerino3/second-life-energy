@@ -42,9 +42,12 @@ export default function ResourceFormDialog({ resource, onSave, onClose }: {
         const topic = values.topic.trim()
         const url = values.url.trim()
 
-        if (!title || !description || !topic || !url || !type || !difficulty || !status
-            || title.length > 150 || topic.length > 100 || url.length > 500) {
-            setError('Revisa el título, la descripción, el tipo, el tema, la dificultad, el enlace y el estado.')
+        if (!title || !status || title.length > 150 || topic.length > 100 || url.length > 500) {
+            setError('Revisa el título y el estado.')
+            return
+        }
+        if (status === 'published' && (!description || !topic || !type || !difficulty || !/^https:\/\//i.test(url))) {
+            setError('Para publicar hacen falta la descripción, el tipo, el tema, la dificultad y un enlace que empiece por https://.')
             return
         }
 
@@ -52,7 +55,15 @@ export default function ResourceFormDialog({ resource, onSave, onClose }: {
         setBusy(true)
         setError('')
         try {
-            await onSave({ title, description, type, topic, difficulty, url, status })
+            await onSave({
+                title,
+                description: description || null,
+                type: type ?? null,
+                topic: topic || null,
+                difficulty: difficulty ?? null,
+                url: url || null,
+                status,
+            })
             onClose()
         } catch {
             setError('No se pudo guardar el recurso. Revisa los datos e inténtalo de nuevo.')
@@ -76,26 +87,26 @@ export default function ResourceFormDialog({ resource, onSave, onClose }: {
                     <TextInput id={`${formId}-title`} name="title" required maxLength={150} pattern=".*\S.*" value={values.title}
                         onChange={event => change('title', event.target.value)} />
                 </Field>
-                <Field id={`${formId}-description`} label="Descripción *" className="sm:col-span-2">
-                    <TextArea id={`${formId}-description`} name="description" required rows={3} value={values.description}
+                <Field id={`${formId}-description`} label="Descripción" className="sm:col-span-2">
+                    <TextArea id={`${formId}-description`} name="description" rows={3} value={values.description}
                         onChange={event => change('description', event.target.value)} />
                 </Field>
-                <Field id={`${formId}-type`} label="Tipo *">
-                    <SelectInput id={`${formId}-type`} name="type" required value={values.type}
+                <Field id={`${formId}-type`} label="Tipo">
+                    <SelectInput id={`${formId}-type`} name="type" value={values.type}
                         onChange={event => change('type', event.target.value)}>
                         <option value="">Selecciona un tipo</option>
                         {RESOURCE_TYPES.map(item => <option key={item} value={item}>{RESOURCE_TYPE_LABELS[item]}</option>)}
                     </SelectInput>
                 </Field>
-                <Field id={`${formId}-difficulty`} label="Dificultad *">
-                    <SelectInput id={`${formId}-difficulty`} name="difficulty" required value={values.difficulty}
+                <Field id={`${formId}-difficulty`} label="Dificultad">
+                    <SelectInput id={`${formId}-difficulty`} name="difficulty" value={values.difficulty}
                         onChange={event => change('difficulty', event.target.value)}>
                         <option value="">Selecciona una dificultad</option>
                         {RESOURCE_DIFFICULTIES.map(item => <option key={item} value={item}>{RESOURCE_DIFFICULTY_LABELS[item]}</option>)}
                     </SelectInput>
                 </Field>
-                <Field id={`${formId}-topic`} label="Tema *">
-                    <TextInput id={`${formId}-topic`} name="topic" required maxLength={100} pattern=".*\S.*" value={values.topic}
+                <Field id={`${formId}-topic`} label="Tema">
+                    <TextInput id={`${formId}-topic`} name="topic" maxLength={100} pattern=".*\S.*" value={values.topic}
                         onChange={event => change('topic', event.target.value)} />
                 </Field>
                 <Field id={`${formId}-status`} label="Estado *">
@@ -104,8 +115,8 @@ export default function ResourceFormDialog({ resource, onSave, onClose }: {
                         {RESOURCE_STATUSES.map(item => <option key={item} value={item}>{RESOURCE_STATUS_LABELS[item]}</option>)}
                     </SelectInput>
                 </Field>
-                <Field id={`${formId}-url`} label="Enlace del recurso *" hint="Dirección completa, por ejemplo https://…" className="sm:col-span-2">
-                    <TextInput id={`${formId}-url`} name="url" type="url" required maxLength={500}
+                <Field id={`${formId}-url`} label="Enlace del recurso" hint="Obligatorio para publicar: dirección completa que empiece por https://" className="sm:col-span-2">
+                    <TextInput id={`${formId}-url`} name="url" type="url" maxLength={500}
                         describedBy={`${formId}-url-message`} value={values.url}
                         onChange={event => change('url', event.target.value)} />
                 </Field>

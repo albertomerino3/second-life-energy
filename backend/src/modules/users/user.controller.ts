@@ -3,7 +3,6 @@ import bcrypt from "bcryptjs";
 import { UserService } from "./user.service.js";
 import { removeImage } from "../../middlewares/upload-middleware.js";
 
-// Con multipart/form-data (imagen) todo llega como texto: "true"/"false" hay que convertirlo.
 function parseBoolean(value: unknown): boolean | undefined | null {
     if (value === undefined || value === "") return undefined;
     if (value === true || value === "true") return true;
@@ -23,22 +22,6 @@ export class UserController {
             next(error);
         }
     }
-
-    static async getUpdatedAfter(req: Request, res: Response, next: NextFunction) {
-    try {
-        const date = new Date(String(req.params.date));
-        if (isNaN(date.getTime())) {
-            res.status(400).json({
-                message: "Invalid date",
-            });
-            return;
-        }
-        const users = await UserService.findUpdatedAfter(date);
-        res.json(users);
-    } catch (error) {
-        next(error);
-    }
-}
 
     static async getById(req: Request, res: Response, next: NextFunction) {
         try {
@@ -116,7 +99,6 @@ export class UserController {
             if (name !== undefined) data.name = String(name).trim();
             if (email !== undefined) data.email = String(email).trim();
             if (isActive !== undefined) data.isActive = isActive;
-            // Contraseña vacía al editar = mantener la actual.
             if (password) data.passwordHash = await bcrypt.hash(String(password), 10);
 
             const previousFilename = user.filename;

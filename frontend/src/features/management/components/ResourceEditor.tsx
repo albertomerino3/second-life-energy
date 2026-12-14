@@ -74,7 +74,7 @@ export default function ResourceEditor({ resource, initialForm, initialErrors = 
                 {published ? <Badge variant="disponible">Publicado</Badge> : <Badge variant="borrador" />}
             </div>
             <Notice tone="info" icon={false}>
-                Validaciones distintas: para guardar un borrador basta el título. Para publicar se exigen título, tipo, categoría, dificultad y un enlace HTTPS válido. Sin subida real de archivos: solo enlace o datos de demostración.
+                Validaciones distintas: para guardar un borrador basta el título. Para publicar se exigen título, tipo, descripción, categoría, dificultad y un enlace HTTPS válido. Sin subida real de archivos: solo enlace o datos de demostración.
             </Notice>
             <div className="grid gap-4 lg:max-w-[726px] lg:grid-cols-2">
                 <Field id={FIELD_IDS.title} label="Título *" error={errors.title}>

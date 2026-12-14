@@ -10,7 +10,6 @@ http:
     type: json
     data: |-
       {
-        "moderatorId": 2,
         "answerId": 3,
         "action": "restore",
         "reason": "Revisada, la respuesta es correcta"

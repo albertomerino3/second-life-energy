@@ -1,6 +1,8 @@
 import { RolePermission } from "./role-permission.model.js";
 import { Role } from "../roles/role.model.js";
 import { Permission } from "../permissions/permission.model.js";
+import { AuditLogService } from "../audit-logs/audit-log.service.js";
+import { sequelize } from "../../config/database.js";
 
 const includeRelations = [
   { model: Role, as: "role", attributes: ["id", "name"] },
@@ -31,12 +33,32 @@ export class RolePermissionService {
     });
   }
 
-  static async create(data: { roleId: number; permissionId: number }) {
-    await RolePermission.create(data);
+  static async create(data: { roleId: number; permissionId: number }, userId: number) {
+    await sequelize.transaction(async (transaction) => {
+      await RolePermission.create(data, { transaction });
+      await AuditLogService.create({
+        userId,
+        entity: "RolePermission",
+        entityId: data.roleId,
+        action: "create",
+        previousValues: null,
+        newValues: { roleId: data.roleId, permissionId: data.permissionId },
+      }, transaction);
+    });
     return RolePermissionService.findById(data.roleId, data.permissionId);
   }
 
-  static async delete(rolePermission: RolePermission) {
-    await rolePermission.destroy();
+  static async delete(rolePermission: RolePermission, userId: number) {
+    await sequelize.transaction(async (transaction) => {
+      await rolePermission.destroy({ transaction });
+      await AuditLogService.create({
+        userId,
+        entity: "RolePermission",
+        entityId: rolePermission.roleId,
+        action: "delete",
+        previousValues: { roleId: rolePermission.roleId, permissionId: rolePermission.permissionId },
+        newValues: null,
+      }, transaction);
+    });
   }
 }

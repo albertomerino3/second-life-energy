@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { ArticleImageService } from "./article-image.service.js";
+import { ArticleService } from "../articles/article.service.js";
 
 export class ArticleImageController {
     static async getAll(req: Request, res: Response, next: NextFunction) {
@@ -39,6 +40,12 @@ export class ArticleImageController {
                 });
                 return;
             }
+            if (!(await ArticleService.canManage(Number(articleId), res.locals.authUser.user.id))) {
+                res.status(403).json({
+                    message: "Only the article author or an admin can change its images",
+                });
+                return;
+            }
         const articleImage = await ArticleImageService.create({
             articleId,
             url,
@@ -66,6 +73,15 @@ export class ArticleImageController {
                 return;
             }
 
+            const userId = res.locals.authUser.user.id;
+            const targetArticleId = Number(req.body.articleId) || articleImage.articleId;
+            if (!(await ArticleService.canManage(articleImage.articleId, userId)) || !(await ArticleService.canManage(targetArticleId, userId))) {
+                res.status(403).json({
+                    message: "Only the article author or an admin can change its images",
+                });
+                return;
+            }
+
             const updateArticleImage = await ArticleImageService.update(
                 articleImage,
                 req.body
@@ -86,6 +102,13 @@ export class ArticleImageController {
             if (!articleImage) {
                 res.status(404).json({
                     message: "Article Image not found",
+                });
+                return;
+            }
+
+            if (!(await ArticleService.canManage(articleImage.articleId, res.locals.authUser.user.id))) {
+                res.status(403).json({
+                    message: "Only the article author or an admin can change its images",
                 });
                 return;
             }

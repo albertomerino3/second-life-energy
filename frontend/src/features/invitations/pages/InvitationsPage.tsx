@@ -14,21 +14,25 @@ function InvitationsPage() {
     const [selectedInvitation, setSelectedInvitation] = useState<Invitation | null>(null)
     const [invitationToDelete, setInvitationToDelete] = useState<Invitation | null>(null)
     const [notice, setNotice] = useState('')
+    const [createdCode, setCreatedCode] = useState('')
 
     function openModal(invitation: Invitation | null) {
         setNotice('')
+        setCreatedCode('')
         setSelectedInvitation(invitation)
         setModalOpen(true)
     }
 
     async function handleSave(payload: InvitationPayload) {
-        await saveInvitation(selectedInvitation?.id ?? null, payload)
+        const code = await saveInvitation(selectedInvitation?.id ?? null, payload)
         setModalOpen(false)
-        setNotice(selectedInvitation ? 'Invitación actualizada.' : 'Invitación creada.')
+        setCreatedCode(code ?? '')
+        setNotice(selectedInvitation ? 'Invitación actualizada.' : 'Invitación creada. Entrega este código a la persona invitada: no se volverá a mostrar.')
     }
 
     async function handleDelete(invitation: Invitation) {
         await deleteInvitation(invitation.id)
+        setCreatedCode('')
         setNotice('Invitación eliminada.')
     }
 
@@ -43,7 +47,10 @@ function InvitationsPage() {
                     <Button onClick={() => openModal(null)} disabled={loading} className="w-full shrink-0 sm:w-auto">Nueva invitación</Button>
                 </div>
                 <div aria-live="polite">
-                    {notice && <p className="mt-4 rounded-md border-l-4 border-state-success bg-state-success-surface px-4 py-3 text-body-sm text-text-primary">{notice}</p>}
+                    {notice && <div className="mt-4 flex flex-col gap-1 rounded-md border-l-4 border-state-success bg-state-success-surface px-4 py-3 text-body-sm text-text-primary">
+                        <p>{notice}</p>
+                        {createdCode && <p>Código de invitación: <strong className="font-mono text-subtitle font-bold tracking-wider text-text-heading select-all">{createdCode}</strong></p>}
+                    </div>}
                 </div>
             </div>
             {loading ? <ListState state="loading" loadingText="Cargando invitaciones…" />
@@ -60,6 +67,7 @@ function InvitationsPage() {
                                 const invitation = invitations.find((item) => item.id === id)
                                 if (invitation) {
                                     setNotice('')
+                                    setCreatedCode('')
                                     setInvitationToDelete(invitation)
                                 }
                             }} />}

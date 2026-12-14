@@ -20,6 +20,7 @@ const ENTITY_LABELS: Record<string, string> = {
     Request: 'Solicitud',
     Resource: 'Recurso',
     Role: 'Rol',
+    RolePermission: 'Permiso de rol',
     Simulation: 'Simulación',
     User: 'Usuario',
     UserRole: 'Rol de usuario',

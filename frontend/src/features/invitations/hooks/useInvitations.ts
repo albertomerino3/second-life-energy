@@ -25,10 +25,12 @@ export function useInvitations() {
         return loadInvitations()
     }, [loadInvitations])
 
-    async function saveInvitation(id: number | null, payload: InvitationPayload) {
-        if (id === null) await invitationService.create(payload)
+    async function saveInvitation(id: number | null, payload: InvitationPayload): Promise<string | null> {
+        let code: string | null = null
+        if (id === null) code = (await invitationService.create(payload)).code
         else await invitationService.update(id, payload)
         await loadInvitations()
+        return code
     }
 
     async function deleteInvitation(id: number) {

@@ -29,7 +29,7 @@ function PageHeader({ title, subtitle, role }: PageHeaderProps) {
 
 const container = 'mx-auto flex max-w-[1280px] flex-col gap-6 px-4 pt-8 pb-12 lg:gap-8 lg:px-16 lg:pt-12 lg:pb-16'
 
-const simulationNotice = 'Área restringida en modo Simulación. Los permisos se verifican en el servidor; aquí solo se representan los estados visuales por rol. No se envían datos ni correos.'
+const simulationNotice = 'Área restringida. Los permisos se comprueban en el servidor según tu rol. No se envían correos: el código de invitación se entrega en mano.'
 
 function navClasses(isActive: boolean, locked: boolean) {
     const base = 'flex min-h-11 items-center gap-2 rounded-md px-3 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-state-focus lg:w-full'
@@ -63,7 +63,7 @@ export default function ManagementLayout() {
     const section = findSection(pathname)
     const locked = section && !canAccess(section, role)
     const title = section?.label ?? 'Área restringida'
-    const subtitle = section && role ? section.subtitle(name, role) : `Sesión simulada: ${name}.`
+    const subtitle = section && role ? section.subtitle(name, role) : `Sesión de ${name}.`
     const home = role ? MANAGEMENT_SECTIONS.find(item => item.path === HOME_BY_ROLE[role]) : undefined
 
     return (

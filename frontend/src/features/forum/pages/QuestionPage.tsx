@@ -87,14 +87,15 @@ export default function QuestionPage() {
     }
 
     async function reply(content: string) {
-        await forumService.createAnswer({ questionId, authorId: requireUser(), content, status: 'published' })
+        requireUser()
+        await forumService.createAnswer({ questionId, content, status: 'published' })
         await reload(true)
     }
 
     async function moderate(reason: string) {
         if (!moderation) return
         const target = moderation.target === 'question' ? { questionId: moderation.id } : { answerId: moderation.id }
-        await forumService.moderate({ moderatorId: requireUser(), action: moderation.action, reason, ...target })
+        await forumService.moderate({ action: moderation.action, reason, ...target })
         setNotice(MODERATION_DONE[moderation.target][moderation.action])
         setModeration(null)
         await reload(true)

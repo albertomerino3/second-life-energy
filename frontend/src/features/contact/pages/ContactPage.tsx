@@ -4,6 +4,7 @@ import { useLayout } from '../../../components/layout/layoutContext'
 import Button from '../../../components/ui/Button'
 import { Field, TextArea, TextInput } from '../../../components/ui/FormField'
 import MessageSentDialog from '../components/MessageSentDialog'
+import { contactService } from '../services/contactService'
 
 interface ContactForm {
     name: string
@@ -33,12 +34,14 @@ export default function ContactPage() {
     const [form, setForm] = useState<ContactForm>(emptyForm)
     const [submitted, setSubmitted] = useState(false)
     const [reference, setReference] = useState('')
+    const [sending, setSending] = useState(false)
+    const [serverError, setServerError] = useState('')
     const errors: ContactErrors = submitted ? validate(form) : {}
     const hasErrors = Object.keys(errors).length > 0
 
     const set = <K extends keyof ContactForm>(key: K, value: ContactForm[K]) => setForm(current => ({ ...current, [key]: value }))
 
-    const submit = (event: FormEvent) => {
+    const submit = async (event: FormEvent) => {
         event.preventDefault()
         const found = validate(form)
         const first = (Object.keys(fieldIds) as (keyof typeof fieldIds)[]).find(key => found[key])
@@ -47,13 +50,29 @@ export default function ContactPage() {
             document.getElementById(fieldIds[first])?.focus()
             return
         }
-        setReference(`MSG-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`)
+        setSending(true)
+        setServerError('')
+        try {
+            const result = await contactService.send({
+                name: form.name.trim(),
+                email: form.email.trim(),
+                reason: form.reason.trim(),
+                message: form.message.trim(),
+                privacyAccepted: form.privacy,
+            })
+            setReference(result.reference)
+        } catch (error) {
+            setServerError(error instanceof Error ? error.message : 'No se pudo enviar el mensaje. Inténtalo de nuevo.')
+        } finally {
+            setSending(false)
+        }
     }
 
     const reset = () => {
         setForm(emptyForm)
         setSubmitted(false)
         setReference('')
+        setServerError('')
     }
 
     return (
@@ -68,6 +87,13 @@ export default function ContactPage() {
                     <h2 id="contacto-formulario" className="text-subtitle font-semibold text-text-heading lg:text-h3">Envíanos un mensaje</h2>
                     <p className="text-body-sm text-text-secondary">Los campos con * son obligatorios.</p>
                 </div>
+
+                {serverError && !hasErrors && (
+                    <p role="alert" className="flex items-center gap-3 rounded-md border-l-4 border-state-error bg-state-error-surface px-4 py-3.5 text-body-sm text-state-error">
+                        <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full bg-state-error text-caption text-text-inverse">×</span>
+                        <span className="flex-1">{serverError}</span>
+                    </p>
+                )}
 
                 {hasErrors && (
                     <p role="alert" className="flex items-center gap-3 rounded-md border-l-4 border-state-error bg-state-error-surface px-4 py-3.5 text-body-sm text-state-error">
@@ -118,7 +144,7 @@ export default function ContactPage() {
                     </div>
 
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-                        <Button type="submit" className="w-full lg:w-auto">Enviar mensaje</Button>
+                        <Button type="submit" disabled={sending} className="w-full lg:w-auto">{sending ? 'Enviando…' : 'Enviar mensaje'}</Button>
                         <p className="flex items-center gap-2 rounded-md bg-state-info-surface px-3 py-2 text-body-sm font-semibold text-state-info">
                             <span aria-hidden="true">ⓘ</span>
                             <span>Envío ficticio</span>

@@ -54,7 +54,6 @@ export interface Moderation {
 
 export interface QuestionPayload {
     categoryId: number
-    authorId: number
     title: string
     content: string
     status: 'open'
@@ -62,13 +61,11 @@ export interface QuestionPayload {
 
 export interface AnswerPayload {
     questionId: number
-    authorId: number
     content: string
     status: 'published'
 }
 
 export interface ModerationPayload {
-    moderatorId: number
     questionId?: number
     answerId?: number
     action: ModerationAction

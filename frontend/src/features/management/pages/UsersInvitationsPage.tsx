@@ -16,10 +16,6 @@ import type { User } from '../../users/types/user'
 import InviteForm from '../components/InviteForm'
 import { PEOPLE_ROLE_LABELS, formatDate } from '../services/access'
 
-interface InvitationItem extends Invitation {
-    invitedBy?: { id: number; name: string }
-}
-
 type InvitationState = 'pending' | 'expired' | 'used'
 
 const STATE_ORDER: Record<InvitationState, number> = { pending: 0, expired: 1, used: 2 }
@@ -33,7 +29,7 @@ function roleLabel(name?: string) {
     return name ? PEOPLE_ROLE_LABELS[name] ?? name : 'Sin rol'
 }
 
-function invitationMeta(invitation: InvitationItem, state: InvitationState) {
+function invitationMeta(invitation: Invitation, state: InvitationState) {
     const parts = [roleLabel(invitation.role)]
     if (invitation.invitedBy) parts.push(`invitada por ${invitation.invitedBy.name}`)
     if (state === 'pending') parts.push(`invitación pendiente · caduca el ${formatDate(invitation.expiresAt)}`)
@@ -56,27 +52,28 @@ const rowClasses = 'flex flex-col items-start gap-4 border-t border-border-defau
 
 export default function UsersInvitationsPage() {
     const session = useSession()
+    const isAdmin = session?.role === 'admin'
     const [users, setUsers] = useState<User[]>([])
-    const [invitations, setInvitations] = useState<InvitationItem[]>([])
+    const [invitations, setInvitations] = useState<Invitation[]>([])
     const [roles, setRoles] = useState<Role[]>([])
     const [counts, setCounts] = useState<{ resources: number; kits: number; messages: number } | null>(null)
     const [state, setState] = useState<'loading' | 'error' | 'ready'>('loading')
     const [busyId, setBusyId] = useState<string | null>(null)
     const [actionError, setActionError] = useState('')
     const [message, setMessage] = useState('')
-    const [toRemove, setToRemove] = useState<InvitationItem | null>(null)
+    const [toRemove, setToRemove] = useState<Invitation | null>(null)
     const messageRef = useRef<HTMLParagraphElement>(null)
 
     const refresh = useCallback(() => Promise.all([
-        userService.getAll(),
-        invitationService.getAll() as Promise<InvitationItem[]>,
-        roleService.getAll(),
+        isAdmin ? userService.getAll() : Promise.resolve([]),
+        invitationService.getAll(),
+        isAdmin ? roleService.getAll() : Promise.resolve([]),
     ]).then(([userList, invitationList, roleList]) => {
         setUsers(userList)
         setInvitations(invitationList)
         setRoles(roleList)
         setState('ready')
-    }), [])
+    }), [isAdmin])
 
     const load = useCallback(() => {
         setState('loading')
@@ -85,6 +82,7 @@ export default function UsersInvitationsPage() {
 
     useEffect(() => {
         refresh().catch(() => setState('error'))
+        if (!isAdmin) return
         Promise.all([
             apiFetch<unknown[]>('/resources', { method: 'GET' }),
             apiFetch<unknown[]>('/articles?type=kit', { method: 'GET' }),
@@ -93,7 +91,7 @@ export default function UsersInvitationsPage() {
         ])
             .then(([resources, kits, questions, answers]) => setCounts({ resources: resources.length, kits: kits.length, messages: questions.length + answers.length }))
             .catch(() => setCounts(null))
-    }, [refresh])
+    }, [refresh, isAdmin])
 
     if (!session) return null
 
@@ -140,16 +138,18 @@ export default function UsersInvitationsPage() {
 
     return (
         <>
-            <InviteForm roles={roles} disabled={state !== 'ready'} onCreated={refresh} />
+            <InviteForm roles={roles} disabled={state !== 'ready'} canInviteTeachers={isAdmin} onCreated={refresh} />
 
             <section aria-labelledby="personas-titulo" className="flex flex-col gap-4">
                 <h2 id="personas-titulo" className="sr-only">Personas usuarias e invitaciones</h2>
                 <p ref={messageRef} tabIndex={-1} role="status" aria-live="polite" className="text-body-sm text-state-success outline-none empty:hidden">{message}</p>
                 {actionError && <p role="alert" className="text-body-sm text-state-error">⚠ {actionError}</p>}
                 {state === 'loading' && <ListState state="loading" loadingText="Cargando personas usuarias e invitaciones…" />}
-                {state === 'error' && <ListState state="error" title="No se pudieron cargar las personas usuarias" onAction={load} />}
+                {state === 'error' && <ListState state="error" title={isAdmin ? 'No se pudieron cargar las personas usuarias' : 'No se pudieron cargar tus invitaciones'} onAction={load} />}
                 {state === 'ready' && users.length + invitations.length === 0 && (
-                    <ListState state="empty" title="Todavía no hay personas usuarias" message="Genera una invitación para dar acceso a Profesorado o Alumnado colaborador." />
+                    isAdmin
+                        ? <ListState state="empty" title="Todavía no hay personas usuarias" message="Genera una invitación para dar acceso a Profesorado o Alumnado colaborador." />
+                        : <ListState state="empty" title="Todavía no has generado invitaciones" message="Genera una invitación para dar acceso a Alumnado colaborador." />
                 )}
                 {state === 'ready' && users.length + invitations.length > 0 && (
                     <ul aria-labelledby="personas-titulo" className="overflow-hidden rounded-lg border border-border-default bg-surface-default">
@@ -183,7 +183,7 @@ export default function UsersInvitationsPage() {
                                     <p className="text-body-sm text-text-secondary">{invitationMeta(invitation, invitationStatus)}</p>
                                 </div>
                                 <InvitationBadge state={invitationStatus} />
-                                {invitationStatus !== 'used' && (
+                                {isAdmin && invitationStatus !== 'used' && (
                                     <Button
                                         variant="tertiary"
                                         disabled={busyId === `invitation-${invitation.id}`}
@@ -199,14 +199,14 @@ export default function UsersInvitationsPage() {
                 )}
             </section>
 
-            <section aria-labelledby="gestion-global-titulo" className="flex flex-col items-start gap-4 rounded-lg border border-border-default bg-surface-default p-6">
+            {isAdmin && <section aria-labelledby="gestion-global-titulo" className="flex flex-col items-start gap-4 rounded-lg border border-border-default bg-surface-default p-6">
                 <h2 id="gestion-global-titulo" className="text-subtitle font-semibold text-text-heading lg:text-h3">Gestión global de contenidos</h2>
                 <p className="text-body text-text-primary">
                     {counts && `${counts.resources} recursos · ${counts.kits} kits · ${counts.messages} mensajes del foro. `}
                     Administración puede editar, retirar o restaurar cualquier contenido; la autoría original se mantiene siempre.
                 </p>
                 <Link to="/gestion/global" className={buttonClasses('secondary', 'w-full sm:w-auto')}>Ver todos los contenidos</Link>
-            </section>
+            </section>}
 
             <Dialog
                 title="Anular invitación"

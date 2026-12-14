@@ -14,28 +14,30 @@ export const MANAGEMENT_SECTIONS: ManagementSection[] = [
         label: 'Mis recursos',
         roles: ['teacher', 'admin'],
         subtitle: (name, role) => role === 'admin'
-            ? `Sesión simulada: ${name}. Administración ve y gestiona los recursos de todas las personas.`
-            : `Sesión simulada: ${name}. Solo ves y gestionas los recursos de tu autoría.`,
+            ? `Sesión de ${name}. Administración ve y gestiona los recursos de todas las personas.`
+            : `Sesión de ${name}. Solo ves y gestionas los recursos de tu autoría.`,
     },
     {
         path: '/gestion/revision-kits',
         label: 'Revisión de kits',
         roles: ['teacher', 'admin', 'student'],
         subtitle: (name, role) => role === 'student'
-            ? `Sesión simulada: ${name}. Consultas el estado de tus propuestas de kits; no puedes aprobar ni publicar.`
-            : `Sesión simulada: ${name}, con permiso delegado de revisión. El alumnado colaborador crea borradores y los envía a revisión; no puede publicar.`,
+            ? `Sesión de ${name}. Consultas el estado de tus propuestas de kits; no puedes aprobar ni publicar.`
+            : `Sesión de ${name}, con permiso delegado de revisión. El alumnado colaborador crea borradores y los envía a revisión; no puede publicar.`,
     },
     {
         path: '/gestion/usuarios',
         label: 'Usuarios e invitaciones',
-        roles: ['admin'],
-        subtitle: () => 'Sesión simulada: Administración. Esta sección y la gestión global solo son visibles para Administración.',
+        roles: ['admin', 'teacher'],
+        subtitle: (name, role) => role === 'admin'
+            ? 'Sesión de Administración. La lista de personas usuarias y la gestión global solo son visibles para Administración.'
+            : `Sesión de ${name}. Puedes invitar a Alumnado colaborador y consultar tus invitaciones; la lista de personas usuarias es solo para Administración.`,
     },
     {
         path: '/gestion/global',
         label: 'Gestión global',
         roles: ['admin'],
-        subtitle: () => 'Sesión simulada: Administración. Puedes editar, retirar o restaurar cualquier contenido; la autoría original se mantiene siempre.',
+        subtitle: () => 'Sesión de Administración. Puedes editar, retirar o restaurar cualquier contenido; la autoría original se mantiene siempre.',
     },
 ]
 

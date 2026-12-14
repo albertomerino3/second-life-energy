@@ -22,10 +22,10 @@ export interface Resource {
 
 export interface ResourcePayload {
     title: string
-    description: string
-    type: ResourceType
-    topic: string
-    difficulty: ResourceDifficulty
-    url: string
+    description?: string | null
+    type?: ResourceType | null
+    topic?: string | null
+    difficulty?: ResourceDifficulty | null
+    url?: string | null
     status: ResourceStatus
 }

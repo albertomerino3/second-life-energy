@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { KitComponentService } from "./kit-component.service.js";
+import { ArticleService } from "../articles/article.service.js";
 
 export class KitComponentController {
     static async getAll(req: Request, res: Response, next: NextFunction) {
@@ -46,6 +47,12 @@ export class KitComponentController {
                 });
                 return;
             }
+            if (!(await ArticleService.canManage(Number(kitId), res.locals.authUser.user.id))) {
+                res.status(403).json({
+                    message: "Only the kit author or an admin can change its components"
+                });
+                return;
+            }
             const kitComponent = await KitComponentService.create({
                 kitId,
                 componentId,
@@ -69,6 +76,13 @@ export class KitComponentController {
             if (!kitComponent) {
                 res.status(404).json({
                     message: "Kit Component not found",
+                });
+                return;
+            }
+
+            if (!(await ArticleService.canManage(kitId, res.locals.authUser.user.id))) {
+                res.status(403).json({
+                    message: "Only the kit author or an admin can change its components"
                 });
                 return;
             }
@@ -102,6 +116,13 @@ export class KitComponentController {
             if (!kitComponent) {
                 res.status(404).json({
                     message: "Kit Component not found",
+                });
+                return;
+            }
+
+            if (!(await ArticleService.canManage(kitId, res.locals.authUser.user.id))) {
+                res.status(403).json({
+                    message: "Only the kit author or an admin can change its components"
                 });
                 return;
             }

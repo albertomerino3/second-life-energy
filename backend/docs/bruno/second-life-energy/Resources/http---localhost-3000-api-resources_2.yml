@@ -1,24 +1,16 @@
 info:
-  name: "http://localhost:3000/api/audit-logs_1"
+  name: "http://localhost:3000/api/resources_2"
   type: http
   seq: 3
 
 http:
   method: POST
-  url: "http://localhost:3000/api/audit-logs"
+  url: "http://localhost:3000/api/resources"
   body:
     type: json
     data: |-
       {
-        "userId": 1,
-        "entity": "Article",
-        "entityId": 1,
-        "action": "create",
-        "previousValues": null,
-        "newValues": {
-          "name": "Pantalla LCD 16x2",
-          "stock": 10
-        }
+        "title": "Borrador: reciclaje de baterías de litio"
       }
   auth:
     type: bearer
@@ -28,7 +20,7 @@ runtime:
   scripts:
     - type: after-response
       code: |-
-        bru.setVar("auditLogId", res.body.id);
+        bru.setVar("resourceId", res.body.id);
     - type: tests
       code: |-
         test("Status code is 201", function () {
