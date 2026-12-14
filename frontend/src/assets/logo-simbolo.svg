@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Logo &#194;&#183; S&#195;&#173;mbolo">
+<path id="Hoja" d="M9 39C9 22.5 21 9 39 9C39 27 25.5 39 9 39Z" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#3F7A22"/>
+<path id="Nervio" d="M6 42L30 18" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#26305A"/>
+<path id="Rama 1" d="M19.5 28.5V23.625" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#26305A"/>
+<path id="Nodo 1" d="M19.5 23.4C20.6598 23.4 21.6 22.4598 21.6 21.3C21.6 20.1402 20.6598 19.2 19.5 19.2C18.3402 19.2 17.4 20.1402 17.4 21.3C17.4 22.4598 18.3402 23.4 19.5 23.4Z" fill="#26305A"/>
+<path id="Rama 2" d="M24 24H28.5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#26305A"/>
+<path id="Nodo 2" d="M30.825 26.1C31.9848 26.1 32.925 25.1598 32.925 24C32.925 22.8402 31.9848 21.9 30.825 21.9C29.6652 21.9 28.725 22.8402 28.725 24C28.725 25.1598 29.6652 26.1 30.825 26.1Z" fill="#26305A"/>
+</g>
+</svg>

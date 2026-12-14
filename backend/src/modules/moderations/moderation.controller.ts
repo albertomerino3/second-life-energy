@@ -30,9 +30,10 @@ export class ModerationController {
 
   static async create(req: Request, res: Response, next: NextFunction) {
     try {
-      const { moderatorId, questionId, answerId, action, reason } = req.body;
-      if (!moderatorId || !action || !reason) {
-        res.status(400).json({ message: "moderatorId, action and reason are required" });
+      const moderatorId = res.locals.authUser.user.id;
+      const { questionId, answerId, action, reason } = req.body;
+      if (!action || !reason) {
+        res.status(400).json({ message: "action and reason are required" });
         return;
       }
       if (Boolean(questionId) === Boolean(answerId)) {
@@ -54,7 +55,8 @@ export class ModerationController {
         res.status(404).json({ message: "Moderation record not found" });
         return;
       }
-      const updated = await ModerationService.update(item, req.body);
+      const { moderatorId, ...data } = req.body;
+      const updated = await ModerationService.update(item, data);
       res.json(updated);
     } catch (error) {
       next(error);

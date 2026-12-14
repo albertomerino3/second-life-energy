@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { QuestionService } from "./question.service.js";
+import { RbacService } from "../rbac/rbac.service.js";
 
 export class QuestionController {
   static async getAll(req: Request, res: Response, next: NextFunction) {
@@ -41,9 +42,10 @@ export class QuestionController {
 
   static async create(req: Request, res: Response, next: NextFunction) {
     try {
-      const { categoryId, authorId, title, content, status } = req.body;
-      if (!categoryId || !authorId || !title || !content) {
-        res.status(400).json({ message: "categoryId, authorId, title and content are required" });
+      const authorId = res.locals.authUser.user.id;
+      const { categoryId, title, content, status } = req.body;
+      if (!categoryId || !title || !content) {
+        res.status(400).json({ message: "categoryId, title and content are required" });
         return;
       }
       const created = await QuestionService.create({ categoryId, authorId, title, content, status });
@@ -61,7 +63,13 @@ export class QuestionController {
         res.status(404).json({ message: "Question not found" });
         return;
       }
-      const updated = await QuestionService.update(item, req.body);
+      const userId = res.locals.authUser.user.id;
+      if (item.authorId !== userId && !(await RbacService.isAdmin(userId))) {
+        res.status(403).json({ message: "You can only edit your own questions" });
+        return;
+      }
+      const { authorId, ...data } = req.body;
+      const updated = await QuestionService.update(item, data);
       res.json(updated);
     } catch (error) {
       next(error);

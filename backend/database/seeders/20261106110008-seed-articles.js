@@ -16,6 +16,7 @@ module.exports = {
       { id: 8, category_id: 7, created_by_id: 3, name: "Módulo cargador TP4056", description: "Módulo de carga para baterías de litio de una celda.", type: "component", specifications: "Entrada 5 V, corriente de carga 1 A, protección de descarga.", stock: 12, status: "published", ...base },
       { id: 9, category_id: 5, created_by_id: 2, name: "LEDs de 5 mm surtidos", description: "LEDs de colores recuperados de equipos de señalización.", type: "component", specifications: "Rojo, verde, amarillo y azul. 20 mA.", stock: 100, status: "published", ...base },
       { id: 10, category_id: 6, created_by_id: 4, name: "Sensor ultrasónico HC-SR04", description: "Sensor de distancia por ultrasonidos.", type: "component", specifications: "Rango de 2 cm a 400 cm.", stock: 3, status: "draft", ...base },
+      { id: 11, category_id: 4, created_by_id: 4, name: "Kit linterna solar recargable", description: "Linterna LED que se recarga con un panel solar y un módulo TP4056 recuperados.", type: "kit", specifications: "Panel 6 V 1 W, módulo TP4056 y 3 LEDs blancos de 5 mm.", stock: 0, status: "in_review", ...base },
     ]);
 
     if (queryInterface.sequelize.getDialect() === "postgres") {
@@ -30,6 +31,6 @@ module.exports = {
   },
 
   async down(queryInterface) {
-    await queryInterface.bulkDelete("articles", { id: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
+    await queryInterface.bulkDelete("articles", { id: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] });
   },
 };

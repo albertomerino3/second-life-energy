@@ -7,6 +7,7 @@ import articleResourceRoutes from "../modules/article-resources/article-resource
 import articleReviewRoutes from "../modules/article-reviews/article-review.routes.js";
 import articleRoutes from "../modules/articles/article.routes.js";
 import auditLogRoutes from "../modules/audit-logs/audit-log.routes.js";
+import contactRoutes from "../modules/contact/contact.routes.js";
 import forumCategoryRoutes from "../modules/forum-categories/forum-category.routes.js";
 import invitationRoutes from "../modules/invitations/invitation.routes.js";
 import kitComponentRoutes from "../modules/kit-components/kit-component.routes.js";
@@ -26,6 +27,7 @@ import stockMovementRoutes from "../modules/stock-movements/stock-movement.route
 import tagRoutes from "../modules/tags/tag.routes.js";
 import userRoleRoutes from "../modules/user-roles/user-role.routes.js";
 import userRoutes from "../modules/users/user.routes.js";
+import authRoutes from "../modules/auth/auth.routes.js";
 
 const router = Router();
 
@@ -36,6 +38,7 @@ router.use('/article-resources', articleResourceRoutes);
 router.use('/article-reviews', articleReviewRoutes);
 router.use("/articles", articleRoutes);
 router.use("/audit-logs", auditLogRoutes);
+router.use("/contact", contactRoutes);
 router.use('/forum-categories', forumCategoryRoutes);
 router.use("/invitations", invitationRoutes);
 router.use("/kit-components", kitComponentRoutes);
@@ -55,5 +58,6 @@ router.use("/stock-movements", stockMovementRoutes);
 router.use("/tags", tagRoutes);
 router.use("/user-roles", userRoleRoutes);
 router.use("/users", userRoutes);
+router.use("/auth", authRoutes);
 
 export default router;

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { ResourceTagService } from "./resource-tag.service.js";
+import { ResourceService } from "../resources/resource.service.js";
 
 export class ResourceTagController {
     static async getAll(req: Request, res: Response, next: NextFunction) {
@@ -40,6 +41,12 @@ export class ResourceTagController {
                 });
                 return;
             }
+            if (!(await ResourceService.canManage(Number(resourceId), res.locals.authUser.user.id))) {
+                res.status(403).json({
+                    message: "You can only tag your own resources",
+                });
+                return;
+            }
             const resourceTag = await ResourceTagService.create({
                 resourceId,
                 tagId,
@@ -58,6 +65,12 @@ export class ResourceTagController {
             if (!resourceTag) {
                 res.status(404).json({
                     message: "ResourceTag not found",
+                });
+                return;
+            }
+            if (!(await ResourceService.canManage(resourceId, res.locals.authUser.user.id))) {
+                res.status(403).json({
+                    message: "You can only untag your own resources",
                 });
                 return;
             }

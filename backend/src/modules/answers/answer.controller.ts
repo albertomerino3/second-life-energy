@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { AnswerService } from "./answer.service.js";
+import { RbacService } from "../rbac/rbac.service.js";
 
 export class AnswerController {
   static async getAll(req: Request, res: Response, next: NextFunction) {
@@ -38,9 +39,10 @@ export class AnswerController {
 
   static async create(req: Request, res: Response, next: NextFunction) {
     try {
-      const { questionId, authorId, content, status } = req.body;
-      if (!questionId || !authorId || !content) {
-        res.status(400).json({ message: "questionId, authorId and content are required" });
+      const authorId = res.locals.authUser.user.id;
+      const { questionId, content, status } = req.body;
+      if (!questionId || !content) {
+        res.status(400).json({ message: "questionId and content are required" });
         return;
       }
       const created = await AnswerService.create({ questionId, authorId, content, status });
@@ -58,7 +60,13 @@ export class AnswerController {
         res.status(404).json({ message: "Answer not found" });
         return;
       }
-      const updated = await AnswerService.update(item, req.body);
+      const userId = res.locals.authUser.user.id;
+      if (item.authorId !== userId && !(await RbacService.isAdmin(userId))) {
+        res.status(403).json({ message: "You can only edit your own answers" });
+        return;
+      }
+      const { authorId, ...data } = req.body;
+      const updated = await AnswerService.update(item, data);
       res.json(updated);
     } catch (error) {
       next(error);

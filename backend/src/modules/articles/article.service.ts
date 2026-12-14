@@ -1,10 +1,13 @@
-import { Op, WhereOptions, Order } from "sequelize";
+import { Op, WhereOptions, Order, Transaction } from "sequelize";
 import { Article } from "./article.model.js";
 import { ArticleCategory } from "../article-categories/article-category.model.js";
 import { ArticleImage } from "../article-images/article-image.model.js";
 import { User } from "../users/user.model.js";
 import { Resource } from "../resources/resource.model.js";
 import { Simulation } from "../simulations/simulation.model.js";
+import { AuditLogService } from "../audit-logs/audit-log.service.js";
+import { RbacService } from "../rbac/rbac.service.js";
+import { sequelize } from "../../config/database.js";
 
 export interface ArticleFilters {
     search?: string;
@@ -117,19 +120,50 @@ export class ArticleService {
         article: Article,
         data: {
             categoryId?: number;
-            createdById?: number;
             name?: string;
             description?: string;
             type?: string;
             specifications?: string | null;
             stock?: number;
             status?: string;
-        }
+        },
+        userId: number
     ) {
-        await article.update(data, {
-            fields: ["categoryId", "createdById", "name", "description", "type", "specifications", "stock", "status"],
+        await sequelize.transaction(async (transaction) => {
+            const previousStatus = article.status;
+            await article.update(data, {
+                fields: ["categoryId", "name", "description", "type", "specifications", "stock", "status"],
+                transaction,
+            });
+            await ArticleService.auditStatus(article, previousStatus, userId, transaction);
         });
         return ArticleService.findById(article.id);
+    }
+
+    static async auditStatus(article: Article, previousStatus: string, userId: number, transaction: Transaction) {
+        if (article.status === previousStatus) return;
+        await AuditLogService.create({
+            userId,
+            entity: "Article",
+            entityId: article.id,
+            action: article.status === "published" ? "publish" : "update",
+            previousValues: { status: previousStatus },
+            newValues: { status: article.status },
+        }, transaction);
+    }
+
+    static async isAuthor(articleId: number, userId: number) {
+        const article = await Article.findByPk(articleId, { attributes: ["id", "createdById"] });
+        return article?.createdById === userId;
+    }
+
+    static async canManage(articleId: number, userId: number) {
+        return await ArticleService.isAuthor(articleId, userId) || RbacService.isAdmin(userId);
+    }
+
+    static async isStudent(userId: number) {
+        const roles = await RbacService.getUserRoleNames(userId);
+        return !roles.includes("admin") && !roles.includes("teacher");
     }
 
     static async delete(article: Article) {
