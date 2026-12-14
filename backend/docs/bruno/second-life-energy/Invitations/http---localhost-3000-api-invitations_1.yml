@@ -1,0 +1,46 @@
+info:
+  name: "http://localhost:3000/api/invitations_1"
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "http://localhost:3000/api/invitations"
+  body:
+    type: json
+    data: |-
+      {
+        "roleId": 2,
+        "email": "{{inviteEmail}}"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("inviteEmail", `invitado.${Date.now()}@second-life-energy.test`);
+    - type: after-response
+      code: |-
+        bru.setVar("invitationId", res.body.id);
+        bru.setVar("invitationCode", res.body.code);
+    - type: tests
+      code: |-
+        test("Status code is 201", function () {
+          expect(res.status).to.equal(201);
+        });
+
+        test("Returns the invitation code once and never the hash", function () {
+          expect(res.body.code).to.match(/^SLE-[0-9A-F]{8}$/);
+          expect(res.body.tokenHash).to.equal(undefined);
+          expect(res.body.usedAt).to.equal(null);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

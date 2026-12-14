@@ -1,0 +1,33 @@
+info:
+  name: http://localhost:3000/api/contact_1
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: http://localhost:3000/api/contact
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Lucía Martín",
+        "email": "lucia@centro.es",
+        "message": "Sin aceptar la privacidad",
+        "privacyAccepted": false
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status code is 400", function () {
+          expect(res.status).to.equal(400);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
