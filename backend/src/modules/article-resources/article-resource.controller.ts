@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { ArticleResourceService } from "./article-resource.service.js";
+import { ArticleService } from "../articles/article.service.js";
 
 export class ArticleResourceController {
     static async getAll(req: Request, res: Response, next: NextFunction) {
@@ -42,6 +43,12 @@ export class ArticleResourceController {
                 });
                 return;
             }
+            if (!(await ArticleService.canManage(Number(articleId), res.locals.authUser.user.id))) {
+                res.status(403).json({
+                    message: "Only the article author or an admin can change its resources",
+                });
+                return;
+            }
             const articleResource = await ArticleResourceService.create({
                 articleId,
                 resourceId,
@@ -64,6 +71,13 @@ export class ArticleResourceController {
             if (!articleResource) {
                 res.status(404).json({
                     message: "Article Resource not found",
+                });
+                return;
+            }
+
+            if (!(await ArticleService.canManage(articleId, res.locals.authUser.user.id))) {
+                res.status(403).json({
+                    message: "Only the article author or an admin can change its resources",
                 });
                 return;
             }

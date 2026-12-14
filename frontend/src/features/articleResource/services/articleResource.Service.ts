@@ -2,7 +2,6 @@ import { apiFetch } from '../../../services/api'
 
 import type { ArticleResource, ArticleResourcePayload } from '../types/articleResource'
 
-// Tabla intermedia con clave compuesta (articleId + resourceId): no tiene update en el backend.
 export const articleResourceService = {
     getAll: () => apiFetch<ArticleResource[]>('/article-resources', {
         headers: { 'Content-Type': 'application/json' },

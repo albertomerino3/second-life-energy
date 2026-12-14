@@ -46,7 +46,7 @@ export class RolePermissionController {
         res.status(400).json({ message: "roleId and permissionId are required" });
         return;
       }
-      const assigned = await RolePermissionService.create({ roleId, permissionId });
+      const assigned = await RolePermissionService.create({ roleId, permissionId }, res.locals.authUser.user.id);
       res.status(201).json(assigned);
     } catch (error) {
       next(error);
@@ -62,7 +62,7 @@ export class RolePermissionController {
         res.status(404).json({ message: "Role permission association not found" });
         return;
       }
-      await RolePermissionService.delete(item);
+      await RolePermissionService.delete(item, res.locals.authUser.user.id);
       res.status(204).send();
     } catch (error) {
       next(error);

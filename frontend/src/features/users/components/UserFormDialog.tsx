@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import Button from '../../../components/ui/Button'
+import Dialog from '../../../components/ui/Dialog'
+import { Field, TextInput } from '../../../components/ui/FormField'
 import { imageUrl } from '../../../services/api'
-import type { User, UserPayload } from '../types/user.js'
+import type { User, UserPayload } from '../types/user'
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']
 
@@ -11,9 +13,7 @@ export default function UserFormDialog({ user, onSave, onClose }: {
     onSave: (payload: UserPayload) => Promise<void>
     onClose: () => void
 }) {
-    const dialog = useRef<HTMLDialogElement>(null)
-    const heading = useId()
-    const imageId = useId()
+    const formId = useId()
     const submitting = useRef(false)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
@@ -25,12 +25,6 @@ export default function UserFormDialog({ user, onSave, onClose }: {
     }))
     const [image, setImage] = useState<File | undefined>()
     const [preview, setPreview] = useState<string | undefined>()
-
-    useEffect(() => {
-        const element = dialog.current
-        element?.showModal()
-        return () => element?.close()
-    }, [])
 
     useEffect(() => {
         return () => { if (preview) URL.revokeObjectURL(preview) }
@@ -46,12 +40,11 @@ export default function UserFormDialog({ user, onSave, onClose }: {
         const email = values.email.trim()
 
         if (!name || !email || name.length > 150 || email.length > 255) {
-            setError('Check the name and the email.')
+            setError('Revisa el nombre y el correo electrónico.')
             return
         }
-        // Al crear la contraseña es obligatoria; al editar, vacía significa mantener la actual.
         if ((!user && !values.password) || (values.password && values.password.length < 6)) {
-            setError('The password must have at least 6 characters.')
+            setError('La contraseña debe tener al menos 6 caracteres.')
             return
         }
 
@@ -61,53 +54,57 @@ export default function UserFormDialog({ user, onSave, onClose }: {
         try {
             await onSave({ name, email, isActive: values.isActive, password: values.password || undefined, image })
             onClose()
-        } catch (caught) {
-            setError(caught instanceof Error ? caught.message : 'Could not save the user. Please try again.')
+        } catch {
+            setError('No se pudo guardar el usuario. Comprueba que el correo no esté ya registrado e inténtalo de nuevo.')
             submitting.current = false
             setBusy(false)
         }
     }
 
-    const inputClass = 'mt-1 w-full rounded border border-gray-300 p-2'
-
-    return <dialog ref={dialog} aria-labelledby={heading} aria-busy={busy}
-        onCancel={event => { event.preventDefault(); if (!busy) onClose() }}
-        className="fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg bg-white p-6 shadow-xl backdrop:bg-black/50">
-        <h2 id={heading} className="mb-4 text-xl font-bold">{user ? 'Edit user' : 'New user'}</h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
-            <fieldset disabled={busy} className="space-y-4 disabled:opacity-60">
-                <label className="block">
-                    Name
-                    <input autoFocus name="name" required maxLength={150} pattern=".*\S.*"
-                        className={inputClass} value={values.name}
+    return <Dialog open size="md" title={user ? 'Editar usuario' : 'Nuevo usuario'}
+        onClose={() => { if (!busy) onClose() }}
+        footer={<>
+            <Button variant="secondary" disabled={busy} onClick={onClose}>Cancelar</Button>
+            <Button type="submit" form={formId} disabled={busy}>
+                {busy ? 'Guardando…' : user ? 'Guardar cambios' : 'Crear usuario'}
+            </Button>
+        </>}>
+        <form id={formId} onSubmit={handleSubmit} aria-busy={busy} className="flex flex-col gap-4">
+            <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
+                <legend className="sr-only">Datos del usuario</legend>
+                <Field id={`${formId}-name`} label="Nombre *">
+                    <TextInput id={`${formId}-name`} name="name" required maxLength={150} pattern=".*\S.*" autoComplete="off"
+                        value={values.name}
                         onChange={event => setValues(previous => ({ ...previous, name: event.target.value }))} />
-                </label>
-                <label className="block">
-                    Email
-                    <input name="email" type="email" required maxLength={255}
-                        className={inputClass} value={values.email}
+                </Field>
+                <Field id={`${formId}-email`} label="Correo electrónico *">
+                    <TextInput id={`${formId}-email`} name="email" type="email" required maxLength={255} autoComplete="off"
+                        value={values.email}
                         onChange={event => setValues(previous => ({ ...previous, email: event.target.value }))} />
-                </label>
-                <label className="block">
-                    {user ? 'New password (optional)' : 'Password'}
-                    <input name="password" type="password" autoComplete="new-password" required={!user} minLength={6}
-                        className={inputClass} value={values.password}
+                </Field>
+                <Field id={`${formId}-password`} label={user ? 'Nueva contraseña (opcional)' : 'Contraseña *'}
+                    hint={user ? 'Déjala vacía para mantener la actual. Mínimo 6 caracteres.' : 'Mínimo 6 caracteres.'} className="sm:col-span-2">
+                    <TextInput id={`${formId}-password`} name="password" type="password" autoComplete="new-password" required={!user} minLength={6}
+                        describedBy={`${formId}-password-message`} value={values.password}
                         onChange={event => setValues(previous => ({ ...previous, password: event.target.value }))} />
-                </label>
-                <label className="flex items-center gap-2">
+                </Field>
+                <label className="flex min-h-11 items-center gap-3 text-body text-text-primary sm:col-span-2">
                     <input name="isActive" type="checkbox" checked={values.isActive}
+                        className="size-5 shrink-0 accent-action-primary"
                         onChange={event => setValues(previous => ({ ...previous, isActive: event.target.checked }))} />
-                    Active
+                    Cuenta activa
                 </label>
-                <div className="space-y-2">
-                    <label htmlFor={imageId} className="block font-medium">Profile image</label>
-                    {currentImage && <img src={currentImage} alt="User preview" className="h-32 w-32 rounded-full border border-gray-200 object-cover" />}
-                    <input id={imageId} type="file" accept={IMAGE_TYPES.join(',')} className="block w-full text-sm"
-                        aria-describedby={`${imageId}-help`}
+                <div className="flex flex-col gap-2 sm:col-span-2">
+                    <label htmlFor={`${formId}-image`} className="text-body-sm font-semibold text-text-primary">Imagen de perfil (opcional)</label>
+                    {currentImage && <img src={currentImage} alt="Vista previa de la imagen de perfil" width={96} height={96}
+                        className="size-24 rounded-full border border-border-default object-cover" />}
+                    <input id={`${formId}-image`} type="file" accept={IMAGE_TYPES.join(',')}
+                        aria-describedby={`${formId}-image-help`}
+                        className="block w-full text-body-sm text-text-secondary file:mr-3 file:h-11 file:cursor-pointer file:rounded-md file:border file:border-action-secondary file:bg-surface-default file:px-4 file:text-label file:font-semibold file:text-text-link hover:file:bg-action-ghost-active"
                         onChange={event => {
                             const file = event.target.files?.[0]
                             if (file && (!IMAGE_TYPES.includes(file.type) || file.size > 5 * 1024 * 1024)) {
-                                setError('Choose a JPEG, PNG, WebP, GIF or AVIF image up to 5 MB.')
+                                setError('Elige una imagen JPEG, PNG, WebP, GIF o AVIF de 5 MB como máximo.')
                                 event.target.value = ''
                                 setImage(undefined)
                                 setPreview(undefined)
@@ -117,19 +114,15 @@ export default function UserFormDialog({ user, onSave, onClose }: {
                             setImage(file)
                             setPreview(file ? URL.createObjectURL(file) : undefined)
                         }} />
-                    <p id={`${imageId}-help`} className="text-sm text-gray-600">
-                        JPEG, PNG, WebP, GIF or AVIF. Maximum 5 MB.
-                        {user && ' Leave empty to keep the current image.'}
+                    <p id={`${formId}-image-help`} className="text-caption text-text-secondary">
+                        JPEG, PNG, WebP, GIF o AVIF. Máximo 5 MB.
+                        {user && ' Déjalo vacío para mantener la imagen actual.'}
                     </p>
                 </div>
             </fieldset>
-            {error && <p role="alert" className="text-red-600">{error}</p>}
-            <div className="flex justify-end gap-2">
-                <Button type="button" variant="secondary" disabled={busy} onClick={onClose} className="rounded px-4 py-2 disabled:opacity-50">Cancel</Button>
-                <Button type="submit" disabled={busy} className="rounded px-4 py-2 disabled:opacity-50">
-                    {busy ? 'Saving...' : user ? 'Save changes' : 'Create user'}
-                </Button>
-            </div>
+            {error && <p role="alert" className="rounded-md border-l-4 border-state-error bg-state-error-surface px-4 py-3 text-body-sm text-text-primary">
+                <span aria-hidden="true">⚠ </span>{error}
+            </p>}
         </form>
-    </dialog>
+    </Dialog>
 }

@@ -1,55 +1,45 @@
+import Badge from '../../../components/ui/Badge'
 import Button from '../../../components/ui/Button'
-import type { Invitation } from '../types/invitation.js'
+import DeleteButton from '../../../components/ui/DeleteButton'
+import { roleLabel } from '../../roles/components/roleLabels'
+import type { Invitation } from '../types/invitation'
 
 interface InvitationRowProps {
     invitation: Invitation
+    now: number
     onEdit?: (id: number) => void
     onDelete?: (id: number) => void
 }
 
-function InvitationRow({
-    invitation,
-    onEdit,
-    onDelete,
-}: InvitationRowProps) {
+function InvitationRow({ invitation, now, onEdit, onDelete }: InvitationRowProps) {
     const expiresAt = new Date(invitation.expiresAt)
-    const status = invitation.usedAt ? 'Used' : expiresAt.getTime() < Date.now() ? 'Expired' : 'Pending'
+    const expired = expiresAt.getTime() < now
+    const date = expiresAt.toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
 
     return (
-        <li className={`grid min-w-0 gap-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm hover:bg-gray-50 lg:items-center lg:rounded-none lg:border-0 lg:border-b lg:shadow-none lg:last:border-b-0 ${
-            onEdit || onDelete ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
-        }`}>
-            <dl className="grid min-w-0 grid-cols-2 gap-4 lg:contents">
-                <div className="col-span-2 min-w-0 lg:col-span-1">
-                    <dt className="mb-1 text-sm text-gray-600 lg:sr-only">Email</dt>
-                    <dd className="font-semibold [overflow-wrap:anywhere]">{invitation.email}</dd>
-                </div>
-                <div className="min-w-0">
-                    <dt className="mb-1 text-sm text-gray-600 lg:sr-only">Role</dt>
-                    <dd className="[overflow-wrap:anywhere]">{invitation.role}</dd>
-                </div>
-                <div className="min-w-0">
-                    <dt className="mb-1 text-sm text-gray-600 lg:sr-only">Status</dt>
-                    <dd className="[overflow-wrap:anywhere]">{status}</dd>
-                </div>
-                <div className="min-w-0">
-                    <dt className="mb-1 text-sm text-gray-600 lg:sr-only">Expires</dt>
-                    <dd className="[overflow-wrap:anywhere]">{expiresAt.toLocaleString()}</dd>
-                </div>
-            </dl>
-            {(onEdit || onDelete) && (
-                <div className="flex min-w-0 flex-wrap gap-2 border-t border-gray-100 pt-4 lg:border-0 lg:pt-0">
-                    {onEdit && !invitation.usedAt && <Button type="button" variant="secondary"
-                        className="min-h-11 flex-1 rounded px-3 py-2 lg:flex-none"
-                        aria-label={`Edit invitation for ${invitation.email}`}
-                        onClick={() => onEdit(invitation.id)}>Edit</Button>}
-                    {onDelete && <Button type="button" variant="danger"
-                        className="min-h-11 flex-1 rounded px-3 py-2 lg:flex-none"
-                        aria-label={`Delete invitation for ${invitation.email}`}
-                        onClick={() => onDelete(invitation.id)}>Delete</Button>}
-                </div>
-            )}
+        <li className="flex flex-col gap-3 border-t border-border-default px-4 py-4 first:border-t-0 sm:flex-row sm:items-center sm:gap-4 lg:px-6">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <h3 className="text-label font-semibold text-text-primary [overflow-wrap:anywhere]">{invitation.email}</h3>
+                <p className="text-body-sm text-text-secondary [overflow-wrap:anywhere]">
+                    {roleLabel(invitation.role)} · {invitation.usedAt
+                        ? `Aceptada el ${new Date(invitation.usedAt).toLocaleDateString('es-ES')}`
+                        : `${expired ? 'Caducó' : 'Caduca'} el ${date}`}
+                </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {invitation.usedAt
+                    ? <Badge variant="disponible">Aceptada</Badge>
+                    : expired ? <Badge variant="agotado">Caducada</Badge>
+                        : <Badge variant="simulacion">Pendiente</Badge>}
+                {onEdit && !invitation.usedAt && <Button variant="tertiary"
+                    aria-label={`Editar la invitación de ${invitation.email}`}
+                    onClick={() => onEdit(invitation.id)}>Editar</Button>}
+                {onDelete && <DeleteButton
+                    aria-label={`Eliminar la invitación de ${invitation.email}`}
+                    onClick={() => onDelete(invitation.id)} />}
+            </div>
         </li>
     )
 }
+
 export default InvitationRow

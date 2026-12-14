@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { User } from "../modules/users/user.model.js";
+import { env } from "../config/env.js";
 
 export async function bearerAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
 
@@ -15,14 +16,9 @@ export async function bearerAuth(req: Request, res: Response, next: NextFunction
     }
 
     const token = authorization.split(" ")[1];
-    const secret = process.env.JWT_SECRET;
-    if (!secret) {
-        next(new Error("JWT_SECRET not configured"));
-        return;
-    }
 
     try {
-        const decoded = jwt.verify(token, secret, {
+        const decoded = jwt.verify(token, env.JWT_SECRET, {
             algorithms: ["HS256"],
             issuer: "second-life-energy-api",
             audience: "second-life-energy-client"

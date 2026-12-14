@@ -1,23 +1,16 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import Button from '../../../components/ui/Button'
-import type { Resource } from '../types/resource.js'
+import Dialog from '../../../components/ui/Dialog'
+import type { Resource } from '../types/resource'
 
 export default function ResourceDeleteDialog({ resource, onConfirm, onClose }: {
     resource: Resource
     onConfirm: () => Promise<void>
     onClose: () => void
 }) {
-    const dialog = useRef<HTMLDialogElement>(null)
-    const title = useId()
     const submitting = useRef(false)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
-
-    useEffect(() => {
-        const element = dialog.current
-        element?.showModal()
-        return () => element?.close()
-    }, [])
 
     async function confirm() {
         if (submitting.current) return
@@ -27,24 +20,23 @@ export default function ResourceDeleteDialog({ resource, onConfirm, onClose }: {
         try {
             await onConfirm()
             onClose()
-        } catch (caught) {
-            setError(caught instanceof Error ? caught.message : 'Could not delete the resource.')
+        } catch {
+            setError('No se pudo eliminar el recurso. Comprueba que no esté en uso e inténtalo de nuevo.')
             submitting.current = false
             setBusy(false)
         }
     }
 
-    return <dialog ref={dialog} aria-labelledby={title} aria-busy={busy}
-        onCancel={event => { event.preventDefault(); if (!busy) onClose() }}
-        className="fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg bg-white p-6 shadow-xl backdrop:bg-black/50">
-        <h2 id={title} className="mb-4 text-xl font-bold">Delete resource</h2>
-        <p>Do you want to delete <strong>{resource.title}</strong>? This action cannot be undone.</p>
-        {error && <p role="alert" className="mt-4 text-red-600">{error}</p>}
-        <div className="mt-6 flex justify-end gap-2">
-            <Button autoFocus type="button" variant="secondary" disabled={busy} onClick={onClose} className="rounded px-4 py-2">Cancel</Button>
-            <Button type="button" variant="danger" disabled={busy} onClick={() => void confirm()} className="rounded px-4 py-2 disabled:opacity-50">
-                {busy ? 'Deleting...' : 'Delete'}
-            </Button>
+    return <Dialog open title="Eliminar recurso" onClose={() => { if (!busy) onClose() }}
+        footer={<>
+            <Button variant="secondary" disabled={busy} onClick={onClose}>Cancelar</Button>
+            <Button variant="destructive" disabled={busy} onClick={() => void confirm()}>{busy ? 'Eliminando…' : 'Eliminar'}</Button>
+        </>}>
+        <div aria-busy={busy} className="flex flex-col gap-4">
+            <p className="text-body text-text-primary">¿Quieres eliminar <strong className="font-semibold [overflow-wrap:anywhere]">{resource.title}</strong>? Esta acción no se puede deshacer.</p>
+            {error && <p role="alert" className="rounded-md border-l-4 border-state-error bg-state-error-surface px-4 py-3 text-body-sm text-text-primary">
+                <span aria-hidden="true">⚠ </span>{error}
+            </p>}
         </div>
-    </dialog>
+    </Dialog>
 }

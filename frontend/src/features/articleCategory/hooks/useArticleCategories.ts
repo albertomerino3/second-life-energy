@@ -10,7 +10,7 @@ export function useArticleCategories() {
         setLoading(true)
         setError('')
         try { setCategories(await articleCategoryService.getAll()) }
-        catch { setError('Could not load categories.') }
+        catch { setError('No se pudieron cargar las categorías.') }
         finally { setLoading(false) }
     }, [])
     useEffect(() => {
@@ -18,7 +18,7 @@ export function useArticleCategories() {
         void articleCategoryService.getAll().then(data => {
             if (active) setCategories(data)
         }).catch(() => {
-            if (active) setError('Could not load categories.')
+            if (active) setError('No se pudieron cargar las categorías.')
         }).finally(() => {
             if (active) setLoading(false)
         })

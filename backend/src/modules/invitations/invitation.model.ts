@@ -65,5 +65,8 @@ Invitation.init(
         modelName: "Invitation",
         timestamps: true,
         updatedAt: false,
+        defaultScope: {
+            attributes: { exclude: ["tokenHash"] },
+        },
     }
 );

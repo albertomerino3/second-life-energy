@@ -10,8 +10,7 @@ http:
     type: json
     data: |-
       {
-        "articleId": 3,
-        "reviewerId": 2,
+        "articleId": 11,
         "decision": "approved",
         "comments": "Kit completo"
       }

@@ -6,9 +6,10 @@ export const authorize = (requiredPermission: string) => {
 
     const userId = res.locals.authUser?.user?.id;
 
+    const guestPermissions = await RbacService.getGuestPermissions();
     const permissions = userId
-      ? await RbacService.getUserPermissions(userId)
-      : await RbacService.getGuestPermissions();
+      ? [...guestPermissions, ...await RbacService.getUserPermissions(userId)]
+      : guestPermissions;
 
     if (!permissions.includes(requiredPermission)) {
       res.status(userId ? 403 : 401).json({

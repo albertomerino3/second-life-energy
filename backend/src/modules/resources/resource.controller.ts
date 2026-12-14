@@ -1,9 +1,11 @@
 import { Request, Response, NextFunction } from "express";
 import { ResourceService } from "./resource.service.js";
+import { RbacService } from "../rbac/rbac.service.js";
 
 export class ResourceController {
     static async getAll(req: Request, res: Response, next: NextFunction) {
         try {
+            const userId = res.locals.authUser?.user?.id;
             const resources = await ResourceService.findAll({
                 search: typeof req.query.search === "string" ? req.query.search : undefined,
                 type: typeof req.query.type === "string" ? req.query.type : undefined,
@@ -12,6 +14,9 @@ export class ResourceController {
                 status: typeof req.query.status === "string" ? req.query.status : undefined,
                 authorId: Number(req.query.authorId) || undefined,
                 tag: typeof req.query.tag === "string" ? req.query.tag : undefined,
+            }, {
+                userId,
+                isAdmin: userId ? await RbacService.isAdmin(userId) : false,
             });
             res.json(resources);
         } catch (error) {
@@ -23,7 +28,7 @@ export class ResourceController {
         try {
             const id = Number(req.params.id);
             const resource = await ResourceService.findById(id);
-            if (!resource) {
+            if (!resource || !(await ResourceService.canView(resource, res.locals.authUser?.user?.id))) {
                 res.status(404).json({
                     message: "Resource not found",
                 });
@@ -38,11 +43,11 @@ export class ResourceController {
     static async create(req: Request, res: Response, next: NextFunction) {
         try {
             const { title, description, type, topic, difficulty, url, status, publishedAt } = req.body;
-            // El autor es el usuario autenticado (HU-08: cada docente gestiona sus propios recursos).
             const authorId = res.locals.authUser.user.id;
-            if (!title || !description || !type || !topic || !difficulty || !url) {
+            const validationError = ResourceService.validate(req.body);
+            if (validationError) {
                 res.status(400).json({
-                    message: "title, description, type, topic, difficulty and url are required",
+                    message: validationError,
                 });
                 return;
             }
@@ -73,9 +78,24 @@ export class ResourceController {
                 });
                 return;
             }
+            const userId = res.locals.authUser.user.id;
+            if (resource.authorId !== userId && !(await RbacService.isAdmin(userId))) {
+                res.status(403).json({
+                    message: "You can only edit your own resources",
+                });
+                return;
+            }
+            const { authorId, ...data } = req.body;
+            const validationError = ResourceService.validate({ ...resource.toJSON(), ...data });
+            if (validationError) {
+                res.status(400).json({
+                    message: validationError,
+                });
+                return;
+            }
             const updatedResource = await ResourceService.update(
                 resource,
-                req.body
+                data
             );
             res.json(updatedResource);
         } catch (error) {
@@ -90,6 +110,13 @@ export class ResourceController {
             if (!resource) {
                 res.status(404).json({
                     message: "Resource not found",
+                });
+                return;
+            }
+            const userId = res.locals.authUser.user.id;
+            if (resource.authorId !== userId && !(await RbacService.isAdmin(userId))) {
+                res.status(403).json({
+                    message: "You can only delete your own resources",
                 });
                 return;
             }

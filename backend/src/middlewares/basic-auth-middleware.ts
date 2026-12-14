@@ -12,7 +12,6 @@ export async function extractBasicAuthHeader(req: Request, res: Response, next: 
     return;
   }
 
-  // Formato "email:password". Se corta en el primer ":" para que la contraseña pueda contenerlo.
   const credentials = Buffer.from(token.split(' ')[1] ?? '', 'base64').toString('utf-8');
   const separator = credentials.indexOf(':');
   if (separator === -1) {

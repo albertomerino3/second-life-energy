@@ -1,7 +1,6 @@
 import { apiFetch } from '../../../services/api'
 import type { User, UserPayload } from '../types/user.js'
 
-// Igual que bicycleService: FormData para poder adjuntar la imagen (multer la recibe en el campo "image").
 function toFormData(payload: UserPayload) {
     const form = new FormData()
     form.set('name', payload.name)

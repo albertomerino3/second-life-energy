@@ -1,52 +1,51 @@
-import { useEffect, useId, useRef } from 'react'
+import { useRef, useState } from 'react'
 import Button from '../../../components/ui/Button'
-import type { Invitation } from '../types/invitation.js'
+import Dialog from '../../../components/ui/Dialog'
+import type { Invitation } from '../types/invitation'
 
 interface InvitationDeleteModalProps {
     invitation: Invitation
-    deleting: boolean
-    error: string | null
-    onConfirm: () => void
+    onConfirm: () => Promise<void>
     onClose: () => void
 }
 
-function InvitationDeleteModal({ invitation, deleting, error, onConfirm, onClose }: InvitationDeleteModalProps) {
-    const dialogRef = useRef<HTMLDialogElement>(null)
-    const titleId = useId()
-    const descriptionId = useId()
+function InvitationDeleteModal({ invitation, onConfirm, onClose }: InvitationDeleteModalProps) {
+    const submitting = useRef(false)
+    const [deleting, setDeleting] = useState(false)
+    const [error, setError] = useState('')
 
-    useEffect(() => {
-        const dialog = dialogRef.current
-        dialog?.showModal()
-        return () => dialog?.close()
-    }, [])
+    async function confirm() {
+        if (submitting.current) return
+        submitting.current = true
+        setDeleting(true)
+        setError('')
+        try {
+            await onConfirm()
+            onClose()
+        } catch {
+            setError('No se pudo eliminar la invitación. Inténtalo de nuevo.')
+            submitting.current = false
+            setDeleting(false)
+        }
+    }
 
     return (
-        <dialog ref={dialogRef} aria-labelledby={titleId} aria-describedby={descriptionId}
-            aria-busy={deleting}
-            className="fixed inset-0 m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg bg-white p-6 shadow-xl backdrop:bg-black/50"
-            onCancel={(event) => {
-                event.preventDefault()
-                if (!deleting) onClose()
-            }}>
-            <h2 id={titleId} className="mb-4 text-xl font-bold">Delete invitation</h2>
-            <p id={descriptionId} className="mb-6">
-                Do you want to delete the invitation for <strong>{invitation.email}</strong>?
-                {' '}This action cannot be undone.
-            </p>
-            {deleting && <p role="status" className="mb-4">Deleting invitation...</p>}
-            {error && <p role="alert" className="mb-4 text-red-600">{error}</p>}
-            <div className="flex justify-end gap-2">
-                <Button autoFocus type="button" variant="secondary" disabled={deleting}
-                    onClick={onClose} className="rounded px-4 py-2 disabled:opacity-50">
-                    Cancel
+        <Dialog open title="Eliminar invitación" onClose={() => { if (!deleting) onClose() }}
+            footer={<>
+                <Button variant="secondary" disabled={deleting} onClick={onClose}>Cancelar</Button>
+                <Button variant="destructive" disabled={deleting} onClick={() => void confirm()}>
+                    {deleting ? 'Eliminando…' : 'Eliminar'}
                 </Button>
-                <Button type="button" variant="danger" disabled={deleting}
-                    onClick={onConfirm} className="rounded px-4 py-2 disabled:opacity-50">
-                    {deleting ? 'Deleting...' : 'Delete'}
-                </Button>
+            </>}>
+            <div aria-busy={deleting} className="flex flex-col gap-4">
+                <p className="text-body text-text-primary [overflow-wrap:anywhere]">
+                    ¿Quieres eliminar la invitación de <strong className="font-semibold">{invitation.email}</strong>? Esta acción no se puede deshacer.
+                </p>
+                {error && <p role="alert" className="rounded-md border-l-4 border-state-error bg-state-error-surface px-4 py-3 text-body-sm text-text-primary">
+                    <span aria-hidden="true">⚠ </span>{error}
+                </p>}
             </div>
-        </dialog>
+        </Dialog>
     )
 }
 

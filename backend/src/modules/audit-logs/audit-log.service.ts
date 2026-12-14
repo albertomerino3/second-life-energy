@@ -1,4 +1,4 @@
-import { WhereOptions } from "sequelize";
+import { Transaction, WhereOptions } from "sequelize";
 import { AuditLog } from "./audit-log.model.js";
 import { User } from "../users/user.model.js";
 
@@ -31,39 +31,22 @@ export class AuditLogService {
         });
     }
 
-    static async create(data: {
-        userId?: number | null;
-        entity: string;
-        entityId: number;
-        action: string;
-        previousValues?: object | null;
-        newValues?: object | null;
-    }) {
+    static async create(
+        data: {
+            userId?: number | null;
+            entity: string;
+            entityId: number;
+            action: string;
+            previousValues?: object | null;
+            newValues?: object | null;
+        },
+        transaction?: Transaction
+    ) {
         return AuditLog.create({
             ...data,
             userId: data.userId ?? null,
             previousValues: data.previousValues ?? null,
             newValues: data.newValues ?? null,
-        });
-    }
-
-    static async update(
-        auditLog: AuditLog,
-        data: {
-            userId?: number | null;
-            entity?: string;
-            entityId?: number;
-            action?: string;
-            previousValues?: object | null;
-            newValues?: object | null;
-        }
-    ) {
-        return auditLog.update(data, {
-            fields: ["userId", "entity", "entityId", "action", "previousValues", "newValues"],
-        });
-    }
-
-    static async delete(auditLog: AuditLog) {
-        await auditLog.destroy();
+        }, { transaction });
     }
 }

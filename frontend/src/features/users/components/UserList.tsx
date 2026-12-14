@@ -1,5 +1,8 @@
+import Badge from '../../../components/ui/Badge'
 import Button from '../../../components/ui/Button'
+import DeleteButton from '../../../components/ui/DeleteButton'
 import { imageUrl } from '../../../services/api'
+import { roleLabel } from '../../roles/components/roleLabels'
 import type { User } from '../types/user'
 
 export default function UserList({ users, onEdit, onDelete }: {
@@ -7,45 +10,32 @@ export default function UserList({ users, onEdit, onDelete }: {
     onEdit: (user: User) => void
     onDelete: (user: User) => void
 }) {
-    return <div className="relative overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-            <caption className="sr-only">Users</caption>
-            <thead className="border-b border-gray-200 bg-gray-50">
-                <tr>
-                    <th scope="col" className="px-4 py-3 font-semibold">Name</th>
-                    <th scope="col" className="px-4 py-3 font-semibold">Email</th>
-                    <th scope="col" className="px-4 py-3 font-semibold">Roles</th>
-                    <th scope="col" className="px-4 py-3 font-semibold">Status</th>
-                    <th scope="col" className="px-4 py-3 font-semibold">Created</th>
-                    <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
-                </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-                {users.map(user => <tr key={user.id}>
-                    <th scope="row" className="min-w-56 px-4 py-3 font-medium">
-                        <div className="flex items-center gap-3">
-                            {user.filename
-                                ? <img src={imageUrl(user.filename)} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-full border border-gray-200 object-cover" />
-                                : <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 font-semibold text-emerald-800">{user.name.charAt(0).toUpperCase()}</span>}
-                            {user.name}
-                        </div>
-                    </th>
-                    <td className="min-w-48 px-4 py-3 [overflow-wrap:anywhere]">{user.email}</td>
-                    <td className="px-4 py-3 capitalize">{user.roles?.map(role => role.name).join(', ') || '—'}</td>
-                    <td className="px-4 py-3">
-                        <span className={`rounded px-2 py-1 text-xs font-semibold ${user.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-                            {user.isActive ? 'Active' : 'Inactive'}
-                        </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}</td>
-                    <td className="px-4 py-3">
-                        <div className="flex justify-end gap-2">
-                            <Button variant="secondary" aria-label={`Edit ${user.name}`} onClick={() => onEdit(user)} className="rounded px-3 py-1">Edit</Button>
-                            <Button variant="danger" aria-label={`Delete ${user.name}`} onClick={() => onDelete(user)} className="rounded px-3 py-1">Delete</Button>
-                        </div>
-                    </td>
-                </tr>)}
-            </tbody>
-        </table>
-    </div>
+    return <ul aria-label="Personas usuarias" className="overflow-hidden rounded-lg border border-border-default bg-surface-default">
+        {users.map(user => {
+            const roles = user.roles?.map(role => roleLabel(role.name)).join(', ') || 'Sin rol'
+            return <li key={user.id}
+                className="flex flex-col gap-3 border-t border-border-default px-4 py-4 first:border-t-0 sm:flex-row sm:items-center sm:gap-4 lg:px-6">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                    {user.filename
+                        ? <img src={imageUrl(user.filename)} alt="" loading="lazy" width={40} height={40}
+                            className="size-10 shrink-0 rounded-full border border-border-default object-cover" />
+                        : <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-action-primary text-body-sm font-semibold text-text-inverse">
+                            {user.name.charAt(0).toUpperCase()}
+                        </span>}
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <h3 className="text-label font-semibold text-text-primary [overflow-wrap:anywhere]">{user.name}</h3>
+                        <p className="text-body-sm text-text-secondary [overflow-wrap:anywhere]">
+                            {user.email} · {roles}
+                            {user.createdAt && ` · Alta el ${new Date(user.createdAt).toLocaleDateString('es-ES')}`}
+                        </p>
+                    </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <Badge variant={user.isActive ? 'disponible' : 'agotado'}>{user.isActive ? 'Activa' : 'Inactiva'}</Badge>
+                    <Button variant="tertiary" aria-label={`Editar ${user.name}`} onClick={() => onEdit(user)}>Editar</Button>
+                    <DeleteButton aria-label={`Eliminar ${user.name}`} onClick={() => onDelete(user)} />
+                </div>
+            </li>
+        })}
+    </ul>
 }

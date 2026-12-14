@@ -1,65 +1,43 @@
-import { useEffect, useState } from 'react'
-import type { Invitation, InvitationPayload } from '../types/invitation.js'
-import { invitationService } from '../services/invitationService.js'
+import { useCallback, useEffect, useState } from 'react'
+import type { InvitationPayload, Invitation } from '../types/invitation'
+import { invitationService } from '../services/invitationService'
 
 export function useInvitations() {
     const [invitations, setInvitations] = useState<Invitation[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
+    const [loadedAt, setLoadedAt] = useState(0)
 
-    async function loadInvitations() {
-        try {
-            setLoading(true)
-            setError(null)
-            const data = await invitationService.getAll()
+    const loadInvitations = useCallback(() => invitationService.getAll()
+        .then(data => {
             setInvitations(data)
-        }
-        catch {
-            setError('Could not load invitations.')
-        }
-        finally {
-            setLoading(false)
-        }
-    }
+            setLoadedAt(Date.now())
+            setError(null)
+        })
+        .catch(() => setError('No se pudieron cargar las invitaciones.'))
+        .finally(() => setLoading(false)), [])
 
-    useEffect(() => { void loadInvitations() }, [])
+    useEffect(() => { void loadInvitations() }, [loadInvitations])
 
-    async function saveInvitation(id: number | null, payload: InvitationPayload) {
+    const reload = useCallback(() => {
+        setLoading(true)
         setError(null)
+        return loadInvitations()
+    }, [loadInvitations])
 
-        try {
-            if (id === null) {
-                await invitationService.create(payload)
-            }
-            else {
-                await invitationService.update(id, payload)
-            }
-        } catch (error) {
-            setError(error instanceof Error ? error.message : 'Could not save the invitation.')
-            throw error
-        }
+    async function saveInvitation(id: number | null, payload: InvitationPayload): Promise<string | null> {
+        let code: string | null = null
+        if (id === null) code = (await invitationService.create(payload)).code
+        else await invitationService.update(id, payload)
         await loadInvitations()
+        return code
     }
 
     async function deleteInvitation(id: number) {
-        try {
-            setError(null)
-            await invitationService.remove(id)
-            setInvitations(previous => previous.filter(invitation => invitation.id !== id))
-            await loadInvitations()
-        } catch (error) {
-            setError(error instanceof Error ? error.message : 'Could not delete the invitation.')
-            throw error
-        }
+        await invitationService.remove(id)
+        setInvitations(previous => previous.filter(invitation => invitation.id !== id))
+        await loadInvitations()
     }
 
-    return {
-        invitations,
-        loading,
-        error,
-        setError,
-        loadInvitations,
-        saveInvitation,
-        deleteInvitation,
-    }
+    return { invitations, loading, error, loadedAt, reload, saveInvitation, deleteInvitation }
 }

@@ -10,9 +10,6 @@ http:
     type: json
     data: |-
       {
-        "articleId": 3,
-        "reviewerId": 2,
-        "decision": "approved",
         "comments": "Kit completo y bien documentado"
       }
   auth:

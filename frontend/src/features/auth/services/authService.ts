@@ -1,8 +1,33 @@
 import { apiFetch } from '../../../services/api'
 import { saveSession } from '../../../services/session'
-import type { AuthCredentials, AuthResponse } from '../types/auth'
+import type { SessionRole } from '../../../services/session'
+import type { AcceptInvitationPayload, AuthCredentials, AuthProfile, AuthResponse, InvitationDetails } from '../types/auth'
 
-// No hay registro público (HU-06): solo inicio de sesión con email y contraseña.
+const ROLE_PRIORITY: SessionRole[] = ['admin', 'teacher', 'student']
+
+function sessionRole(roles: string[]): SessionRole | undefined {
+    return ROLE_PRIORITY.find(role => roles.includes(role))
+}
+
+async function startSession(result: AuthResponse, email: string) {
+    if (!result.token || !Number.isFinite(result.expiresIn) || result.expiresIn <= 0) {
+        throw new Error('El servidor no ha devuelto una sesión válida.')
+    }
+    const profile = await apiFetch<AuthProfile>('/auth/me', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${result.token}` },
+    })
+    saveSession({
+        token: result.token,
+        username: profile.email || email,
+        expiresAt: Date.now() + result.expiresIn * 1000,
+        userId: profile.id,
+        name: profile.name,
+        role: sessionRole(profile.roles ?? []),
+    })
+    return result
+}
+
 export const authService = {
     async login({ email, password }: AuthCredentials) {
         const bytes = new TextEncoder().encode(`${email.trim()}:${password}`)
@@ -11,12 +36,19 @@ export const authService = {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Basic ${credentials}` },
         })
+        return startSession(result, email.trim())
+    },
 
-        if (!result.token || !Number.isFinite(result.expiresIn) || result.expiresIn <= 0) {
-            throw new Error('The server did not return a valid session.');
-        }
-        saveSession({ token: result.token, username: email.trim(), expiresAt: Date.now() + result.expiresIn * 1000 })
+    getInvitation: (code: string) => apiFetch<InvitationDetails>(`/auth/invitations/${encodeURIComponent(code.trim())}`, {
+        method: 'GET',
+    }, true),
 
-        return result
+    async acceptInvitation(payload: AcceptInvitationPayload, email: string) {
+        const result = await apiFetch<AuthResponse>('/auth/accept-invitation', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        }, true)
+        return startSession(result, email)
     },
 }

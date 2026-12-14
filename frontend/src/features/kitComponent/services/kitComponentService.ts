@@ -2,7 +2,6 @@ import { apiFetch } from '../../../services/api'
 
 import type { KitComponent, KitComponentPayload } from '../types/kitComponent'
 
-// Tabla intermedia con clave compuesta (kitId + componentId): las rutas llevan los dos ids.
 export const kitComponentService = {
     getAll: () => apiFetch<KitComponent[]>('/kit-components', {
         headers: { 'Content-Type': 'application/json' },
