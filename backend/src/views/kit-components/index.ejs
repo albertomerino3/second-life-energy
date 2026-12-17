@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Componentes del kit</title>
+</head>
+
+<body>
+    
+    <h1>Listado de componentes del kit</h1>
+    <p><a href="/kit-components/create">Nuevo componente del kit</a></p>
+
+    <table border="1">
+        <thead>
+            <tr> <th>ID</th> <th>Nombre</th> <th>Acciones</th> </tr>
+        </thead>
+        <tbody>
+            <% kit-components.forEach(kit-component=> { %>
+                <tr>
+                    <td><% kit-components.id %></td>
+                    <td><% kit-components.name %></td>
+                    <td>
+                        <a href="/kit-components/<%=kit-component.id &>">Ver</a>
+                        <a href="/kit-components/<%=kit-component.id &>/edit">Editar</a>
+                        <form action="/kit-components/<%=kit-component.id &>/delete" method="POST" style="display:inline">
+                            <button type="submit">Eliminar</button>
+                        </form>
+                    </td>
+                </tr>
+            <% }) %>
+        </tbody>
+    </table>
+
+</body>
+</html>
